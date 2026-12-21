@@ -46,49 +46,30 @@ public final class Diag {
         return list;
     }
 
+    /**
+     * Every probe goes through Net.get, the same path the feeds use, so a test that points the app at a
+     * host that does not exist fails here too. A probe that used its own connection would pass while the
+     * sections fail, and the report would lie about the phone.
+     */
     public static void run(List<Probe> probes) {
         for (Probe p : probes) {
             long t0 = System.currentTimeMillis();
-            if (p.viaApp) {
-                try {
-                    java.util.Map<String, String> h = new java.util.HashMap<>();
-                    h.put("User-Agent", Api.DESKTOP_UA);
-                    String body = Net.get(p.url, h);
-                    p.ms = System.currentTimeMillis() - t0;
-                    p.ok = body != null && body.length() > 0;
-                    p.result = p.ok ? "HTTP 200 · " + body.length() + " حرف" : "رد فاضي";
-                } catch (Exception e) {
-                    p.ms = System.currentTimeMillis() - t0;
-                    p.ok = false;
-                    p.result = e.getClass().getSimpleName();
-                    p.detail = String.valueOf(e.getMessage());
-                }
-                continue;
-            }
-            HttpURLConnection c = null;
             try {
-                c = (HttpURLConnection) new URL(p.url).openConnection();
-                c.setConnectTimeout(8000);
-                c.setReadTimeout(10000);
-                c.setRequestProperty("User-Agent", p.url.contains("youm7") ? Api.DESKTOP_UA : Net.UA);
-                c.setInstanceFollowRedirects(true);
-                int code = c.getResponseCode();
+                java.util.Map<String, String> h = new java.util.HashMap<>();
+                h.put("User-Agent", p.url.contains("youm7") ? Api.DESKTOP_UA : Net.UA);
+                String body = Net.get(p.url, h);
                 p.ms = System.currentTimeMillis() - t0;
-                p.ok = code >= 200 && code < 400;
-                p.result = "HTTP " + code;
-                if (!p.ok) p.detail = "المضيف رد بـ " + code;
+                p.ok = body != null && body.length() > 0;
+                p.result = p.ok ? "HTTP 200 · " + body.length() + " حرف" : "رد فاضي";
             } catch (Exception e) {
                 p.ms = System.currentTimeMillis() - t0;
                 p.ok = false;
-                p.result = e.getClass().getSimpleName();
+                p.result = e instanceof java.net.UnknownHostException ? "DNS" : e.getClass().getSimpleName();
                 p.detail = String.valueOf(e.getMessage());
-            } finally {
-                if (c != null) c.disconnect();
             }
         }
     }
 
-    /** True when Android says a network is up, which is what makes "no source answers" suspicious. */
     public static boolean connected(Context c) {
         try {
             android.net.ConnectivityManager cm = (android.net.ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
@@ -162,7 +143,8 @@ public final class Diag {
 
     public static String version(Context c) {
         try {
-            return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName;
+            android.content.pm.PackageInfo pi = c.getPackageManager().getPackageInfo(c.getPackageName(), 0);
+            return pi.versionName + " (" + pi.versionCode + ")";
         } catch (Exception e) {
             return "?";
         }

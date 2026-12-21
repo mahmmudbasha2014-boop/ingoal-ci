@@ -118,6 +118,11 @@ else
 fi
 adb exec-out screencap -p > "$SHOTS/90_offline.png"
 
+# the diagnostics screen on the same broken path, so it has to fail exactly like the sections do
+adb shell "am start -a android.intent.action.VIEW -d 'ingoal://open?to=diag'" >/dev/null 2>&1
+sleep 12
+adb exec-out screencap -p > "$SHOTS/91b_diag_bogus.png"
+
 # the diagnostics screen, so a real phone failure can be reported in one tap
 adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 3
 adb shell "am start -a android.intent.action.VIEW -d 'ingoal://open?to=diag'" >/dev/null 2>&1

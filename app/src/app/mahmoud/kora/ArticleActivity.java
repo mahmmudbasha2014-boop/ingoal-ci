@@ -281,6 +281,7 @@ public class ArticleActivity extends Activity {
                 .replace("&ldquo;", "\u201C").replace("&rdquo;", "\u201D")
                 .replace("&hellip;", "…").replace("&mdash;", "—").replace("&ndash;", "–");
         s = s.replaceAll("&#\\d+;", "").replaceAll("&[a-zA-Z]+;", " ");
+        s = s.replaceAll("\\s+([،,.!؟?:؛])", "$1").replaceAll("\\s{2,}", " ").trim();
         return s.replaceAll("\\s+", " ").trim();
     }
 

@@ -86,6 +86,13 @@ public class TransfersView {
         });
     }
 
+    /** A real crest or nothing: a club's name is written next to it, and initials read as broken words. */
+    private void addCrest(LinearLayout row, String club, int sizeDp) {
+        if (club == null || club.trim().length() == 0) return;
+        if (!Crests.has("", club.trim())) return;
+        row.addView(Crests.view(act, club.trim(), "", "#6B3FA0", sizeDp));
+    }
+
     private class TransferAdapter extends BaseAdapter {
         private final List<Api.Transfer> items;
 
@@ -116,7 +123,7 @@ public class TransfersView {
             row.setLayoutParams(lp);
 
             LinearLayout top = Ui.row(c);
-            top.addView(Crests.view(c, t.from, "", "#6B3FA0", 24));
+            addCrest(top, t.from, 24);
             top.addView(Ui.hspace(c, 8));
             TextView name = Ui.text(c, t.player, 13.5f, T.INK, T.W_BOLD);
             top.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -125,7 +132,7 @@ public class TransfersView {
 
             row.addView(Ui.space(c, 6));
             LinearLayout move = Ui.row(c);
-            move.addView(Crests.view(c, t.from, "", "#6B3FA0", 20));
+            addCrest(move, t.from, 20);
             move.addView(Ui.hspace(c, 6));
             TextView from = Ui.text(c, t.from, 12f, T.INK_DIM, T.W_MED);
             move.addView(from);
@@ -135,7 +142,7 @@ public class TransfersView {
             TextView to = Ui.text(c, t.to, 12f, T.GOLD, T.W_MED);
             move.addView(to);
             move.addView(Ui.hspace(c, 6));
-            move.addView(Crests.view(c, t.to, "", "#6B3FA0", 20));
+            addCrest(move, t.to, 20);
             row.addView(move);
             return row;
         }
