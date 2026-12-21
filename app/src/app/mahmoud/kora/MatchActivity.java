@@ -1,0 +1,375 @@
+package app.mahmoud.kora;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import java.util.List;
+
+/** One match in full: score, timeline, lineups, numbers and the small print. */
+public class MatchActivity extends Activity {
+
+    private long gameId;
+    private Api.Detail detail;
+    private LinearLayout body;
+    private ScrollView scroll;
+    private TextView title;
+    private int tabIndex = 0;
+    private LinearLayout tabRow;
+    private final String[] TABS = {"الأحداث", "التشكيل", "الأرقام", "المعلومات"};
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        Net.init(this);
+        Crests.init(this);
+        gameId = getIntent().getLongExtra("gameId", 0);
+        getWindow().setStatusBarColor(T.BG);
+
+        LinearLayout root = Ui.col(this);
+        root.setBackgroundColor(T.BG);
+        root.addView(header());
+
+        scroll = Ui.scroll(this);
+        body = Ui.col(this);
+        scroll.addView(body);
+        root.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        setContentView(root);
+
+        showSkeleton();
+        load();
+    }
+
+    private View header() {
+        LinearLayout bar = Ui.row(this);
+        bar.setPadding(T.dp(this, 12), Ui.statusBarHeight(this) + T.dp(this, 8), T.dp(this, 12), T.dp(this, 8));
+        FrameLayout back = Ui.iconButton(this, R.drawable.ic_back, 38, this::finish);
+        bar.addView(back);
+        title = Ui.text(this, "الماتش", 14f, T.TEXT, T.W_BOLD);
+        title.setGravity(Gravity.CENTER);
+        bar.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        FrameLayout share = Ui.iconButton(this, R.drawable.ic_share, 38, this::shareMatch);
+        bar.addView(share);
+        return bar;
+    }
+
+    private void shareMatch() {
+        if (detail == null) return;
+        Intent i = new Intent(Intent.ACTION_SEND);
+        i.setType("text/plain");
+        i.putExtra(Intent.EXTRA_TEXT, detail.m.home + " × " + detail.m.away + " — "
+                + detail.m.compName + " · " + Ui2.clockAr(detail.m.kickoff) + "\nمن تطبيق IN GOAL");
+        startActivity(Intent.createChooser(i, "شارك الماتش"));
+    }
+
+    private void showSkeleton() {
+        body.removeAllViews();
+        LinearLayout s = Ui.col(this);
+        s.setPadding(T.dp(this, 16), T.dp(this, 12), T.dp(this, 16), T.dp(this, 12));
+        s.addView(Ui.skeleton(this, 150, T.R_LG));
+        s.addView(Ui.space(this, 12));
+        for (int i = 0; i < 5; i++) {
+            s.addView(Ui.skeleton(this, 56, T.R_MD));
+            s.addView(Ui.space(this, 8));
+        }
+        body.addView(s);
+    }
+
+    private void load() {
+        Bg.run(() -> {
+            try {
+                final Api.Detail d = Api.detail(gameId, true);
+                Bg.ui(() -> {
+                    detail = d;
+                    title.setText(d.m.compName);
+                    render();
+                });
+            } catch (Exception e) {
+                Bg.ui(() -> {
+                    body.removeAllViews();
+                    body.addView(Ui.empty(this, "مش قادر يجيب الماتش", "جرّب تاني بعد شوية", "جرّب تاني", this::load));
+                });
+            }
+        });
+    }
+
+    private void render() {
+        body.removeAllViews();
+        final Api.Match m = detail.m;
+
+        // scoreboard
+        LinearLayout head = Ui.col(this);
+        head.setPadding(T.dp(this, 16), T.dp(this, 16), T.dp(this, 16), T.dp(this, 18));
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xFF31194F, 0xFF20122F});
+        bg.setCornerRadius(T.dpf(this, T.R_LG));
+        bg.setStroke(T.dp(this, 1), T.withAlpha(T.GOLD, 0.3f));
+        head.setBackground(bg);
+        LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        hlp.setMargins(T.dp(this, 16), 0, T.dp(this, 16), T.dp(this, 10));
+        head.setLayoutParams(hlp);
+
+        LinearLayout top = Ui.row(this);
+        top.setGravity(Gravity.CENTER);
+        top.addView(Ui.pill(this, m.compName, T.BG, T.GOLD));
+        if (m.round != null && m.round.length() > 0) {
+            top.addView(Ui.hspace(this, 8));
+            top.addView(Ui.text(this, m.round, 11f, T.TEXT_DIM, T.W_REG));
+        }
+        head.addView(top);
+        head.addView(Ui.space(this, 16));
+
+        LinearLayout line = Ui.row(this);
+        line.addView(scoreTeam(m.home, m.homeSlug, m.homeColor, true), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout mid = Ui.col(this);
+        mid.setGravity(Gravity.CENTER);
+        if (m.hasScore()) {
+            LinearLayout sc = Ui.row(this);
+            sc.addView(Ui.text(this, String.valueOf(m.hs), 34f, T.TEXT, T.W_BLACK));
+            sc.addView(Ui.text(this, " : ", 24f, T.TEXT_MUTE, T.W_MED));
+            sc.addView(Ui.text(this, String.valueOf(m.as), 34f, T.TEXT, T.W_BLACK));
+            mid.addView(sc);
+        } else {
+            mid.addView(Ui.text(this, Ui2.clock(m.kickoff), 22f, T.TEXT, T.W_BLACK));
+        }
+        TextView st = Ui.text(this, Ui2.statusLine(m), 11.5f, m.live ? T.LIVE : T.TEXT_DIM, T.W_BOLD);
+        st.setGravity(Gravity.CENTER);
+        mid.addView(Ui.space(this, 2));
+        mid.addView(st);
+        line.addView(mid, new LinearLayout.LayoutParams(T.dp(this, 110), ViewGroup.LayoutParams.WRAP_CONTENT));
+        line.addView(scoreTeam(m.away, m.awaySlug, m.awayColor, false), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        head.addView(line);
+
+        head.addView(Ui.space(this, 14));
+        LinearLayout when = Ui.row(this);
+        when.setGravity(Gravity.CENTER);
+        when.addView(Ui.text(this, Ui2.weekday(m.kickoff) + " · " + Ui2.dateShort(m.kickoff) + " · " + Ui2.clockAr(m.kickoff), 11.5f, T.TEXT_DIM, T.W_MED));
+        head.addView(when);
+        body.addView(head);
+
+        // favourite action
+        LinearLayout actions = Ui.row(this);
+        actions.setPadding(T.dp(this, 16), 0, T.dp(this, 16), T.dp(this, 8));
+        actions.addView(actionChip(Store.isFavourite(this, m.home) ? "★ " + m.home : "☆ تابع " + m.home, () -> {
+            if (Store.isFavourite(this, m.home)) Store.removeFavourite(this, m.home);
+            else Store.addFavourite(this, m.home, m.homeSlug, m.homeColor);
+            render();
+        }));
+        actions.addView(Ui.hspace(this, 8));
+        actions.addView(actionChip(Store.isFavourite(this, m.away) ? "★ " + m.away : "☆ تابع " + m.away, () -> {
+            if (Store.isFavourite(this, m.away)) Store.removeFavourite(this, m.away);
+            else Store.addFavourite(this, m.away, m.awaySlug, m.awayColor);
+            render();
+        }));
+        body.addView(actions);
+
+        // tabs
+        tabRow = Ui.row(this);
+        tabRow.setPadding(T.dp(this, 16), T.dp(this, 6), T.dp(this, 16), T.dp(this, 10));
+        for (int i = 0; i < TABS.length; i++) {
+            final int idx = i;
+            boolean on = tabIndex == i;
+            TextView t = Ui.text(this, TABS[i], 12.5f, on ? T.BG : T.TEXT_DIM, on ? T.W_BOLD : T.W_MED);
+            t.setGravity(Gravity.CENTER);
+            t.setPadding(T.dp(this, 10), T.dp(this, 8), T.dp(this, 10), T.dp(this, 8));
+            t.setBackground(on ? T.pressableGradient(T.GOLD, T.GOLD_DEEP, 14, this)
+                    : T.pressable(T.round(0x14FFFFFF, 14, this), 0x22FFFFFF));
+            t.setOnClickListener(v -> {
+                tabIndex = idx;
+                render();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            lp.setMarginEnd(i < TABS.length - 1 ? T.dp(this, 6) : 0);
+            tabRow.addView(t, lp);
+        }
+        body.addView(tabRow);
+
+        LinearLayout content = Ui.col(this);
+        content.setPadding(T.dp(this, 16), 0, T.dp(this, 16), T.dp(this, 24));
+        switch (tabIndex) {
+            case 0:
+                eventsTab(content);
+                break;
+            case 1:
+                lineupsTab(content);
+                break;
+            case 2:
+                statsTab(content);
+                break;
+            default:
+                infoTab(content);
+        }
+        body.addView(content);
+        Ui.enterAll(content, 25);
+    }
+
+    private View scoreTeam(String name, String slug, String color, boolean home) {
+        LinearLayout b = Ui.col(this);
+        b.setGravity(Gravity.CENTER);
+        b.addView(Crests.view(this, name, slug, color, 52));
+        b.addView(Ui.space(this, 8));
+        TextView t = Ui.text(this, name, 12.5f, T.TEXT, T.W_BOLD);
+        t.setGravity(Gravity.CENTER);
+        t.setMaxLines(2);
+        b.addView(t);
+        b.setOnClickListener(v -> {
+            Intent i = new Intent(this, TeamActivity.class);
+            i.putExtra("name", name);
+            i.putExtra("slug", slug);
+            i.putExtra("color", color);
+            startActivity(i);
+        });
+        return b;
+    }
+
+    private TextView actionChip(String label, Runnable r) {
+        TextView t = Ui.text(this, label, 11.5f, T.GOLD, T.W_MED);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(T.dp(this, 12), T.dp(this, 7), T.dp(this, 12), T.dp(this, 7));
+        t.setBackground(T.pressable(T.round(0x22F5C451, 14, this), 0x22FFFFFF));
+        t.setOnClickListener(v -> r.run());
+        return t;
+    }
+
+    private void eventsTab(LinearLayout parent) {
+        if (detail.events.isEmpty()) {
+            parent.addView(Ui.empty(this, "مفيش أحداث لسه", "الأحداث بتظهر أول ما الماتش يبدأ", null, null));
+            return;
+        }
+        for (Api.Ev e : detail.events) {
+            LinearLayout row = Ui.row(this);
+            row.setPadding(T.dp(this, 12), T.dp(this, 10), T.dp(this, 12), T.dp(this, 10));
+            row.setBackground(T.round(T.SURFACE, T.R_SM, this));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.bottomMargin = T.dp(this, 6);
+            row.setLayoutParams(lp);
+
+            TextView min = Ui.text(this, e.minute, 11.5f, T.GOLD, T.W_BOLD);
+            min.setLayoutParams(new LinearLayout.LayoutParams(T.dp(this, 40), ViewGroup.LayoutParams.WRAP_CONTENT));
+            row.addView(min);
+            TextView icon = Ui.text(this, iconChar(e.icon), 14f, iconColor(e.icon), T.W_BOLD);
+            icon.setLayoutParams(new LinearLayout.LayoutParams(T.dp(this, 26), ViewGroup.LayoutParams.WRAP_CONTENT));
+            row.addView(icon);
+            LinearLayout txt = Ui.col(this);
+            txt.addView(Ui.text(this, e.type, 12.5f, T.TEXT, T.W_MED));
+            if (e.player != null && e.player.length() > 0)
+                txt.addView(Ui.text(this, e.player, 11f, T.TEXT_MUTE, T.W_REG));
+            row.addView(txt, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            String teamName = e.compSide == 0 ? detail.m.home : detail.m.away;
+            row.addView(Ui.text(this, teamName, 11f, T.TEXT_DIM, T.W_REG));
+            parent.addView(row);
+        }
+    }
+
+    private String iconChar(String icon) {
+        switch (icon) {
+            case "goal":
+                return "⚽";
+            case "yellow":
+                return "▮";
+            case "red":
+                return "▮";
+            case "sub":
+                return "⇄";
+            case "pen":
+                return "⚽";
+            default:
+                return "•";
+        }
+    }
+
+    private int iconColor(String icon) {
+        if ("yellow".equals(icon)) return 0xFFFFD54A;
+        if ("red".equals(icon)) return T.LOSS;
+        return T.TEXT;
+    }
+
+    private void lineupsTab(LinearLayout parent) {
+        if (detail.homeSquad.isEmpty() && detail.awaySquad.isEmpty()) {
+            parent.addView(Ui.empty(this, "التشكيل مش متاح", detail.lineupNote != null && detail.lineupNote.length() > 0 ? detail.lineupNote : "بيظهر قبل الماتش بساعة عادة", null, null));
+            return;
+        }
+        parent.addView(squadBlock(detail.m.home, detail.m.homeSlug, detail.m.homeColor, detail.homeSquad));
+        parent.addView(Ui.space(this, 10));
+        parent.addView(squadBlock(detail.m.away, detail.m.awaySlug, detail.m.awayColor, detail.awaySquad));
+    }
+
+    private View squadBlock(String team, String slug, String color, List<Api.Player> squad) {
+        LinearLayout card = Ui.col(this);
+        card.setPadding(T.dp(this, 14), T.dp(this, 12), T.dp(this, 14), T.dp(this, 12));
+        card.setBackground(T.round(T.SURFACE, T.R_MD, T.STROKE, 1, this));
+        LinearLayout top = Ui.row(this);
+        top.addView(Crests.view(this, team, slug, color, 26));
+        top.addView(Ui.hspace(this, 8));
+        top.addView(Ui.text(this, team, 13.5f, T.TEXT, T.W_BOLD));
+        top.addView(Ui.flex(this));
+        top.addView(Ui.text(this, squad.size() + " لاعب", 11f, T.TEXT_MUTE, T.W_REG));
+        card.addView(top);
+        for (Api.Player p : squad) {
+            LinearLayout row = Ui.row(this);
+            row.setPadding(0, T.dp(this, 6), 0, T.dp(this, 6));
+            TextView num = Ui.text(this, p.number, 11f, T.GOLD, T.W_BOLD);
+            num.setLayoutParams(new LinearLayout.LayoutParams(T.dp(this, 26), ViewGroup.LayoutParams.WRAP_CONTENT));
+            row.addView(num);
+            row.addView(Ui.text(this, p.name, 12f, T.TEXT_DIM, T.W_REG));
+            card.addView(row);
+        }
+        return card;
+    }
+
+    private void statsTab(LinearLayout parent) {
+        if (detail.stats.isEmpty()) {
+            parent.addView(Ui.empty(this, "الأرقام مش متاحة", "بتظهر بعد ما الماتش يبدأ", null, null));
+            return;
+        }
+        for (String[] s : detail.stats) {
+            LinearLayout row = Ui.col(this);
+            row.setPadding(T.dp(this, 12), T.dp(this, 10), T.dp(this, 12), T.dp(this, 10));
+            row.setBackground(T.round(T.SURFACE, T.R_SM, this));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.bottomMargin = T.dp(this, 6);
+            row.setLayoutParams(lp);
+            LinearLayout line = Ui.row(this);
+            line.addView(Ui.text(this, s[1], 12f, T.TEXT, T.W_BOLD));
+            line.addView(Ui.flex(this));
+            line.addView(Ui.text(this, s[0], 11.5f, T.TEXT_MUTE, T.W_MED));
+            line.addView(Ui.flex(this));
+            line.addView(Ui.text(this, s[2], 12f, T.TEXT, T.W_BOLD));
+            row.addView(line);
+            parent.addView(row);
+        }
+    }
+
+    private void infoTab(LinearLayout parent) {
+        parent.addView(infoRow("الملعب", detail.venue));
+        parent.addView(infoRow("الحكم", detail.referee));
+        parent.addView(infoRow("الجولة", detail.m.round));
+        if (detail.tv != null && detail.tv.length() > 0) parent.addView(infoRow("النقل", detail.tv));
+        if (detail.attendance != null && detail.attendance.length() > 0)
+            parent.addView(infoRow("الحضور", detail.attendance));
+        parent.addView(infoRow("البطولة", detail.m.compName));
+    }
+
+    private View infoRow(String label, String value) {
+        LinearLayout row = Ui.row(this);
+        row.setPadding(T.dp(this, 14), T.dp(this, 12), T.dp(this, 14), T.dp(this, 12));
+        row.setBackground(T.round(T.SURFACE, T.R_SM, this));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = T.dp(this, 6);
+        row.setLayoutParams(lp);
+        row.addView(Ui.text(this, label, 12f, T.TEXT_MUTE, T.W_MED));
+        row.addView(Ui.flex(this));
+        row.addView(Ui.text(this, value == null || value.length() == 0 ? "مش متاح" : value, 12.5f, T.TEXT, T.W_MED));
+        return row;
+    }
+}

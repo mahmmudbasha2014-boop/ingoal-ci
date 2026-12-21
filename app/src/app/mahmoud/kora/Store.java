@@ -1,0 +1,96 @@
+package app.mahmoud.kora;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import java.util.LinkedHashSet;
+import java.util.Set;
+
+/** Preferences: favourite teams, alerts, and when the app last synced. */
+public final class Store {
+
+    private static SharedPreferences p(Context c) {
+        return c.getSharedPreferences("kora", Context.MODE_PRIVATE);
+    }
+
+    public static Set<String> favourites(Context c) {
+        Set<String> out = new LinkedHashSet<>();
+        String raw = p(c).getString("favs", "");
+        if (raw != null && raw.length() > 0) {
+            for (String s : raw.split("\\|")) if (s.trim().length() > 0) out.add(s.trim());
+        }
+        return out;
+    }
+
+    /** Favourites are stored as "name|slug|color". */
+    public static void setFavourites(Context c, Set<String> favs) {
+        StringBuilder sb = new StringBuilder();
+        for (String s : favs) {
+            if (sb.length() > 0) sb.append('|');
+            sb.append(s);
+        }
+        p(c).edit().putString("favs", sb.toString()).apply();
+    }
+
+    public static void addFavourite(Context c, String name, String slug, String color) {
+        Set<String> f = favourites(c);
+        for (String s : f) if (s.startsWith(name + "|")) return;
+        f.add(name + "|" + slug + "|" + color);
+        setFavourites(c, f);
+    }
+
+    public static void removeFavourite(Context c, String name) {
+        Set<String> f = favourites(c);
+        Set<String> out = new LinkedHashSet<>();
+        for (String s : f) if (!s.startsWith(name + "|")) out.add(s);
+        setFavourites(c, out);
+    }
+
+    public static boolean isFavourite(Context c, String name) {
+        if (name == null) return false;
+        for (String s : favourites(c)) if (s.startsWith(name + "|")) return true;
+        return false;
+    }
+
+    public static String favName(String entry) {
+        int i = entry.indexOf('|');
+        return i > 0 ? entry.substring(0, i) : entry;
+    }
+
+    public static String favSlug(String entry) {
+        String[] p = entry.split("\\|");
+        return p.length > 1 ? p[1] : "";
+    }
+
+    public static String favColor(String entry) {
+        String[] p = entry.split("\\|");
+        return p.length > 2 ? p[2] : "#6B3FA0";
+    }
+
+    public static boolean alerts(Context c) {
+        return p(c).getBoolean("alerts", true);
+    }
+
+    public static void setAlerts(Context c, boolean on) {
+        p(c).edit().putBoolean("alerts", on).apply();
+    }
+
+    public static void markSynced(Context c) {
+        p(c).edit().putLong("lastSync", System.currentTimeMillis()).apply();
+    }
+
+    public static long lastSync(Context c) {
+        return p(c).getLong("lastSync", 0);
+    }
+
+    public static String lastSyncText(Context c) {
+        long t = lastSync(c);
+        if (t == 0) return "لسه محصلش تحديث";
+        long min = (System.currentTimeMillis() - t) / 60000L;
+        if (min < 1) return "آخر تحديث دلوقتي";
+        if (min == 1) return "آخر تحديث من دقيقة";
+        if (min < 60) return "آخر تحديث من " + min + " دقيقة";
+        long h = min / 60;
+        return "آخر تحديث من " + h + " ساعة";
+    }
+}

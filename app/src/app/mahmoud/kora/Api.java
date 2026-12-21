@@ -1,0 +1,685 @@
+package app.mahmoud.kora;
+
+import android.content.Context;
+import android.util.Xml;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.xmlpull.v1.XmlPullParser;
+
+import java.io.StringReader;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TimeZone;
+
+/** Every feed the app reads, keyless and free. 365scores for matches and tables, RSS for news. */
+public final class Api {
+
+    public static final TimeZone CAIRO = TimeZone.getTimeZone("Africa/Cairo");
+
+    // ---- competitions -------------------------------------------------------
+    public static final class Comp {
+        public final int id;
+        public final String name;
+        public final String group;
+        public final boolean table;
+
+        Comp(int id, String name, String group, boolean table) {
+            this.id = id;
+            this.name = name;
+            this.group = group;
+            this.table = table;
+        }
+    }
+
+    public static final Comp[] COMPS = {
+            new Comp(552, "الدوري المصري", "مصري", true),
+            new Comp(553, "كأس مصر", "مصري", false),
+            new Comp(5595, "السوبر المصري", "مصري", true),
+            new Comp(7808, "كأس الرابطة المصرية", "مصري", true),
+            new Comp(624, "دوري أبطال أفريقيا", "أفريقي", true),
+            new Comp(627, "الكونفدرالية الأفريقية", "أفريقي", true),
+            new Comp(572, "دوري أبطال أوروبا", "أوروبي", true),
+            new Comp(573, "الدوري الأوروبي", "أوروبي", true),
+            new Comp(7685, "دوري المؤتمر", "أوروبي", true),
+            new Comp(7, "الدوري الإنجليزي", "أوروبي", true),
+            new Comp(11, "الدوري الإسباني", "أوروبي", true),
+            new Comp(17, "الدوري الإيطالي", "أوروبي", true),
+            new Comp(25, "الدوري الألماني", "أوروبي", true),
+            new Comp(35, "الدوري الفرنسي", "أوروبي", true),
+            new Comp(73, "الدوري البرتغالي", "أوروبي", true),
+            new Comp(57, "الدوري الهولندي", "أوروبي", true),
+            new Comp(78, "الدوري التركي", "أوروبي", true),
+            new Comp(649, "الدوري السعودي", "عربي", true),
+            new Comp(623, "أبطال آسيا", "عربي", true),
+            new Comp(5096, "كأس العالم للأندية", "عالمي", true)
+    };
+
+    public static Comp comp(int id) {
+        for (Comp c : COMPS) if (c.id == id) return c;
+        return null;
+    }
+
+    public static String compName(int id) {
+        Comp c = comp(id);
+        return c == null ? "" : c.name;
+    }
+
+    // ---- models -------------------------------------------------------------
+    public static final class Match {
+        public long id;
+        public int compId;
+        public String compName = "";
+        public String round = "";
+        public long kickoff;
+        public int hs = -1, as = -1;
+        public String home = "", away = "";
+        public String homeSlug = "", awaySlug = "";
+        public String homeColor = "#6B3FA0", awayColor = "#6B3FA0";
+        public int homeId, awayId;
+        public int statusGroup = 2;
+        public String status = "";
+        public String minute = "";
+        public boolean live, finished;
+
+        public boolean hasScore() {
+            return hs >= 0 && as >= 0;
+        }
+    }
+
+    public static final class Ev {
+        public String minute = "";
+        public String type = "";
+        public String player = "";
+        public int compSide; // 0 home, 1 away
+        public boolean major;
+        public String icon = "";
+    }
+
+    public static final class Player {
+        public String name = "";
+        public String number = "";
+        public boolean home;
+    }
+
+    public static final class Detail {
+        public Match m;
+        public String venue = "", referee = "", round = "", tv = "", attendance = "";
+        public List<Ev> events = new ArrayList<>();
+        public List<Player> homeSquad = new ArrayList<>();
+        public List<Player> awaySquad = new ArrayList<>();
+        public List<String[]> stats = new ArrayList<>(); // label, home, away
+        public String lineupNote = "";
+    }
+
+    public static final class Row {
+        public int pos;
+        public String team = "", slug = "", color = "#6B3FA0";
+        public int played, win, draw, loss, gd;
+        public int points;
+        public String form = "";
+        public int teamId;
+    }
+
+    public static final class Table {
+        public int compId;
+        public String name = "";
+        public List<Row> rows = new ArrayList<>();
+    }
+
+    public static final class News {
+        public String title = "", link = "", image = "", source = "";
+        public long time;
+        public boolean local;
+    }
+
+    public static final class Transfer {
+        public String player = "", from = "", to = "", fee = "";
+        public long time;
+    }
+
+    // ---- helpers ------------------------------------------------------------
+    public static String dayKey(int offset) {
+        Calendar c = Calendar.getInstance(CAIRO);
+        c.add(Calendar.DAY_OF_MONTH, offset);
+        SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+        f.setTimeZone(CAIRO);
+        return f.format(c.getTime());
+    }
+
+    public static long dayStart(int offset) {
+        Calendar c = Calendar.getInstance(CAIRO);
+        c.add(Calendar.DAY_OF_MONTH, offset);
+        c.set(Calendar.HOUR_OF_DAY, 0);
+        c.set(Calendar.MINUTE, 0);
+        c.set(Calendar.SECOND, 0);
+        return c.getTimeInMillis();
+    }
+
+    private static String dmy(String yyyyMmDd) {
+        return yyyyMmDd.substring(8, 10) + "/" + yyyyMmDd.substring(5, 7) + "/" + yyyyMmDd.substring(0, 4);
+    }
+
+    private static long iso(String s) {
+        if (s == null) return 0;
+        String t = s.trim();
+        if (t.length() < 16) return 0;
+        try {
+            if (t.length() > 19 && (t.charAt(19) == '+' || t.charAt(19) == '-')) {
+                SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US);
+                f.setTimeZone(TimeZone.getTimeZone("UTC"));
+                return f.parse(t).getTime();
+            }
+            if (t.endsWith("Z")) t = t.substring(0, t.length() - 1);
+            if (t.length() > 19) t = t.substring(0, 19);
+            SimpleDateFormat f = new SimpleDateFormat(t.length() >= 19 ? "yyyy-MM-dd'T'HH:mm:ss" : "yyyy-MM-dd'T'HH:mm", Locale.US);
+            f.setTimeZone(TimeZone.getTimeZone("UTC"));
+            return f.parse(t).getTime();
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    // ---- matches ------------------------------------------------------------
+    private static final String ALL_SCORES =
+            "https://webws.365scores.com/web/games/allscores/?appTypeId=5&langId=27&timezoneName=Africa/Cairo&sports=1&startDate=%s&endDate=%s&showOdds=false";
+
+    /** Every match of one day in the competitions the app covers. One request, not twenty. */
+    public static List<Match> matches(int dayOffset, boolean force) throws Exception {
+        String key = dayKey(dayOffset);
+        String url = String.format(Locale.US, ALL_SCORES, dmy(key), dmy(key));
+        String body = force ? Net.get(url) : Net.cached(url, 90_000L);
+        if (body == null) body = Net.get(url);
+        JSONObject root = new JSONObject(body);
+        JSONArray games = root.optJSONArray("games");
+        List<Match> out = new ArrayList<>();
+        if (games == null) return out;
+        for (int i = 0; i < games.length(); i++) {
+            JSONObject g = games.optJSONObject(i);
+            if (g == null) continue;
+            int cid = g.optInt("competitionId", 0);
+            if (comp(cid) == null) continue;
+            JSONObject h = g.optJSONObject("homeCompetitor");
+            JSONObject a = g.optJSONObject("awayCompetitor");
+            if (h == null || a == null) continue;
+            Match m = new Match();
+            m.id = g.optLong("id");
+            m.compId = cid;
+            m.compName = compName(cid);
+            m.round = g.optString("roundName", "");
+            m.kickoff = iso(g.optString("startTime"));
+            m.home = h.optString("name");
+            m.away = a.optString("name");
+            m.homeSlug = h.optString("nameForURL", "");
+            m.awaySlug = a.optString("nameForURL", "");
+            m.homeColor = safeColor(h.optString("color", ""));
+            m.awayColor = safeColor(a.optString("color", ""));
+            m.homeId = h.optInt("id", 0);
+            m.awayId = a.optInt("id", 0);
+            double hsd = h.optDouble("score", -1), asd = a.optDouble("score", -1);
+            if (hsd >= 0) m.hs = (int) hsd;
+            if (asd >= 0) m.as = (int) asd;
+            m.statusGroup = g.optInt("statusGroup", 2);
+            m.status = g.optString("statusText", "");
+            double gt = g.optDouble("gameTime", -1);
+            m.live = m.statusGroup == 3;
+            m.finished = m.statusGroup == 4 || m.statusGroup == 5;
+            if (m.live) m.minute = gt >= 0 ? ((int) gt) + "'" : "";
+            if (m.live && m.status.contains("استراحة")) m.minute = "استراحة";
+            out.add(m);
+        }
+        Collections.sort(out, new Comparator<Match>() {
+            public int compare(Match a, Match b) {
+                int la = compOrder(a.compId), lb = compOrder(b.compId);
+                if (la != lb) return la - lb;
+                return Long.compare(a.kickoff, b.kickoff);
+            }
+        });
+        return out;
+    }
+
+    private static int compOrder(int id) {
+        for (int i = 0; i < COMPS.length; i++) if (COMPS[i].id == id) return i;
+        return 99;
+    }
+
+    private static String safeColor(String s) {
+        if (s != null && s.matches("#[0-9a-fA-F]{6}")) return s;
+        return "#6B3FA0";
+    }
+
+    /** Live matches right now across every covered competition. */
+    public static List<Match> liveNow(boolean force) throws Exception {
+        List<Match> today = matches(0, force);
+        List<Match> out = new ArrayList<>();
+        for (Match m : today) if (m.live) out.add(m);
+        return out;
+    }
+
+    // ---- one match ----------------------------------------------------------
+    private static final String GAME =
+            "https://webws.365scores.com/web/game/?appTypeId=5&langId=27&timezoneName=Africa/Cairo&gameId=";
+
+    public static Detail detail(long gameId, boolean force) throws Exception {
+        String url = GAME + gameId;
+        String body = force ? Net.get(url) : Net.cached(url, 45_000L);
+        if (body == null) body = Net.get(url);
+        JSONObject root = new JSONObject(body);
+        JSONObject g = root.optJSONObject("game");
+        if (g == null) throw new RuntimeException("no game");
+        Detail d = new Detail();
+        Match m = new Match();
+        m.id = g.optLong("id");
+        m.compId = g.optInt("competitionId");
+        m.compName = compName(m.compId);
+        if (m.compName.length() == 0) m.compName = g.optString("competitionDisplayName");
+        m.round = g.optString("roundName", "");
+        m.kickoff = iso(g.optString("startTime"));
+        JSONObject h = g.optJSONObject("homeCompetitor"), a = g.optJSONObject("awayCompetitor");
+        if (h != null) {
+            m.home = h.optString("name");
+            m.homeSlug = h.optString("nameForURL");
+            m.homeColor = safeColor(h.optString("color", ""));
+            m.homeId = h.optInt("id");
+            double s = h.optDouble("score", -1);
+            if (s >= 0) m.hs = (int) s;
+        }
+        if (a != null) {
+            m.away = a.optString("name");
+            m.awaySlug = a.optString("nameForURL");
+            m.awayColor = safeColor(a.optString("color", ""));
+            m.awayId = a.optInt("id");
+            double s = a.optDouble("score", -1);
+            if (s >= 0) m.as = (int) s;
+        }
+        m.statusGroup = g.optInt("statusGroup", 2);
+        m.status = g.optString("statusText", "");
+        m.live = m.statusGroup == 3;
+        m.finished = m.statusGroup == 4 || m.statusGroup == 5;
+        double gt = g.optDouble("gameTime", -1);
+        if (m.live) m.minute = gt >= 0 ? ((int) gt) + "'" : "";
+        if (m.live && m.status.contains("استراحة")) m.minute = "استراحة";
+        d.m = m;
+
+        JSONObject venue = g.optJSONObject("venue");
+        if (venue != null) {
+            d.venue = venue.optString("name", "");
+            int att = venue.optInt("attendance", 0);
+            if (att > 0) d.attendance = String.valueOf(att);
+        }
+        JSONArray officials = g.optJSONArray("officials");
+        if (officials != null && officials.length() > 0) {
+            JSONObject o = officials.optJSONObject(0);
+            if (o != null) d.referee = o.optString("name", "");
+        }
+        JSONArray tv = g.optJSONArray("tvNetworks");
+        if (tv != null && tv.length() > 0) {
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < tv.length(); i++) {
+                JSONObject t = tv.optJSONObject(i);
+                if (t == null) continue;
+                if (sb.length() > 0) sb.append(" · ");
+                sb.append(t.optString("name", ""));
+            }
+            d.tv = sb.toString();
+        }
+        d.lineupNote = g.optString("lineupsStatusText", "");
+
+        // players, keyed by id so events can name them
+        Map<Long, String> byId = new HashMap<>();
+        JSONArray members = g.optJSONArray("members");
+        if (members != null) {
+            for (int i = 0; i < members.length(); i++) {
+                JSONObject mb = members.optJSONObject(i);
+                if (mb == null) continue;
+                Player p = new Player();
+                p.name = mb.optString("shortName", mb.optString("name", ""));
+                p.number = mb.optString("jerseyNumber", "");
+                p.home = mb.optInt("competitorId", 0) == m.homeId;
+                if (p.name.length() == 0) continue;
+                byId.put(mb.optLong("id"), p.name);
+                if (p.home) d.homeSquad.add(p);
+                else d.awaySquad.add(p);
+            }
+        }
+        JSONArray events = g.optJSONArray("events");
+        if (events != null) {
+            for (int i = 0; i < events.length(); i++) {
+                JSONObject e = events.optJSONObject(i);
+                if (e == null) continue;
+                JSONObject et = e.optJSONObject("eventType");
+                if (et == null) continue;
+                String name = et.optString("name", "");
+                if (name.length() == 0) continue;
+                Ev ev = new Ev();
+                ev.type = name;
+                ev.minute = e.optString("gameTimeDisplay", "");
+                long pid = e.optLong("playerId", 0);
+                ev.player = byId.containsKey(pid) ? byId.get(pid) : "";
+                ev.compSide = e.optInt("competitorId", 0) == m.homeId ? 0 : 1;
+                ev.major = e.optBoolean("isMajor", false);
+                ev.icon = iconFor(name);
+                if (!name.equals("تبديل") && !name.equals("تسلل") || ev.major) d.events.add(ev);
+            }
+        }
+        Collections.sort(d.events, new Comparator<Ev>() {
+            public int compare(Ev a, Ev b) {
+                return Integer.compare(num(a.minute), num(b.minute));
+            }
+        });
+        JSONArray stats = g.optJSONArray("stats");
+        if (stats != null) {
+            for (int i = 0; i < stats.length(); i++) {
+                JSONObject s = stats.optJSONObject(i);
+                if (s == null) continue;
+                String label = s.optString("name", "");
+                String hv = s.optString("home", ""), av = s.optString("away", "");
+                if (label.length() > 0 && (hv.length() > 0 || av.length() > 0))
+                    d.stats.add(new String[]{label, hv, av});
+            }
+        }
+        return d;
+    }
+
+    private static int num(String s) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (Character.isDigit(c)) sb.append(c);
+            else if (sb.length() > 0) break;
+        }
+        try {
+            return sb.length() == 0 ? 0 : Integer.parseInt(sb.toString());
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    private static String iconFor(String name) {
+        if (name.contains("هدف")) return "goal";
+        if (name.contains("بطاقة") && name.contains("حمر")) return "red";
+        if (name.contains("بطاقة")) return "yellow";
+        if (name.contains("تبديل")) return "sub";
+        if (name.contains("تسلل")) return "offside";
+        if (name.contains("ركلة جزاء") || name.contains("ضربة جزاء")) return "pen";
+        if (name.contains("ركنية")) return "corner";
+        return "dot";
+    }
+
+    // ---- standings ----------------------------------------------------------
+    private static final String TABLE = "https://webws.365scores.com/web/standings/?appTypeId=5&langId=27&competitions=";
+
+    public static Table table(int compId, boolean force) throws Exception {
+        String url = TABLE + compId;
+        String body = force ? Net.get(url) : Net.cached(url, 10 * 60_000L);
+        if (body == null) body = Net.get(url);
+        JSONObject root = new JSONObject(body);
+        JSONArray arr = root.optJSONArray("standings");
+        if (arr == null || arr.length() == 0) throw new RuntimeException("no table");
+        Table t = new Table();
+        t.compId = compId;
+        JSONObject st = null;
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject s = arr.optJSONObject(i);
+            if (s != null && s.optBoolean("isCurrentStage", false)) {
+                st = s;
+                break;
+            }
+        }
+        if (st == null) st = arr.optJSONObject(0);
+        t.name = st.optString("displayName", compName(compId));
+        JSONArray rows = st.optJSONArray("rows");
+        if (rows != null) {
+            for (int i = 0; i < rows.length(); i++) {
+                JSONObject r = rows.optJSONObject(i);
+                if (r == null) continue;
+                JSONObject comp = r.optJSONObject("competitor");
+                if (comp == null) continue;
+                Row row = new Row();
+                row.team = comp.optString("name", "");
+                row.slug = comp.optString("nameForURL", "");
+                row.color = safeColor(comp.optString("color", ""));
+                row.teamId = comp.optInt("id", 0);
+                row.pos = r.optInt("position", i + 1);
+                row.played = r.optInt("gamePlayed", 0);
+                row.win = r.optInt("gamesWon", 0);
+                row.draw = r.optInt("gamesEven", 0);
+                row.loss = r.optInt("gamesLost", 0);
+                row.gd = (int) r.optDouble("ratio", 0);
+                row.points = (int) r.optDouble("points", 0);
+                JSONArray form = r.optJSONArray("detailedRecentForm");
+                StringBuilder sb = new StringBuilder();
+                if (form != null) {
+                    int start = Math.max(0, form.length() - 5);
+                    for (int k = start; k < form.length(); k++) {
+                        JSONObject fg = form.optJSONObject(k);
+                        if (fg == null) continue;
+                        int outcome = -1;
+                        JSONObject fh = fg.optJSONObject("homeCompetitor");
+                        JSONObject fa = fg.optJSONObject("awayCompetitor");
+                        if (fh != null && fh.optInt("id") == row.teamId) outcome = fh.optInt("outcome", -1);
+                        else if (fa != null && fa.optInt("id") == row.teamId) outcome = fa.optInt("outcome", -1);
+                        if (outcome == 1) sb.append('W');
+                        else if (outcome == 2) sb.append('D');
+                        else if (outcome == 3) sb.append('L');
+                    }
+                }
+                row.form = sb.toString();
+                t.rows.add(row);
+            }
+        }
+        if (t.rows.isEmpty()) throw new RuntimeException("empty table");
+        return t;
+    }
+
+    // ---- news ---------------------------------------------------------------
+    private static final String YOUM7 = "https://www.youm7.com/rss/SectionRss?SectionID=298";
+    private static final String GNEWS = "https://news.google.com/rss/search?q=";
+
+    private static final String[] LOCAL_Q = {
+            "الأهلي كرة القدم", "الزمالك كرة القدم", "الدوري المصري", "منتخب مصر كرة القدم"
+    };
+    private static final String WORLD_Q =
+            "دوري أبطال أوروبا OR الدوري الإنجليزي OR ريال مدريد OR برشلونة OR ليفربول OR كرة القدم العالمية";
+
+    public static List<News> localNews(boolean force) throws Exception {
+        List<News> out = new ArrayList<>();
+        String youm7 = force ? Net.get(YOUM7) : Net.cached(YOUM7, 4 * 60_000L);
+        if (youm7 == null) youm7 = Net.get(YOUM7);
+        out.addAll(parseRss(youm7, true));
+        for (String q : LOCAL_Q) {
+            try {
+                String u = gnewsUrl(q);
+                String body = force ? Net.get(u) : Net.cached(u, 4 * 60_000L);
+                if (body == null) body = Net.get(u);
+                List<News> part = parseRss(body, true);
+                out.addAll(part);
+            } catch (Exception ignored) {
+            }
+        }
+        return dedupe(out);
+    }
+
+    public static List<News> worldNews(boolean force) throws Exception {
+        String u = gnewsUrl(WORLD_Q);
+        String body = force ? Net.get(u) : Net.cached(u, 4 * 60_000L);
+        if (body == null) body = Net.get(u);
+        return dedupe(parseRss(body, false));
+    }
+
+    private static String gnewsUrl(String q) throws Exception {
+        return GNEWS + java.net.URLEncoder.encode(q, "UTF-8") + "&hl=ar&gl=EG&ceid=EG:ar";
+    }
+
+    private static List<News> dedupe(List<News> items) {
+        Map<String, News> seen = new LinkedHashMap<>();
+        for (News n : items) {
+            String k = n.title.length() > 48 ? n.title.substring(0, 48) : n.title;
+            k = k.replaceAll("\\s+", " ").trim();
+            if (!seen.containsKey(k)) seen.put(k, n);
+        }
+        List<News> out = new ArrayList<>(seen.values());
+        Collections.sort(out, new Comparator<News>() {
+            public int compare(News a, News b) {
+                return Long.compare(b.time, a.time);
+            }
+        });
+        return out;
+    }
+
+    private static List<News> parseRss(String xml, boolean local) {
+        List<News> out = new ArrayList<>();
+        try {
+            XmlPullParser p = Xml.newPullParser();
+            p.setInput(new StringReader(xml));
+            int ev = p.getEventType();
+            News cur = null;
+            String tag = null;
+            while (ev != XmlPullParser.END_DOCUMENT) {
+                if (ev == XmlPullParser.START_TAG) {
+                    tag = p.getName();
+                    if ("item".equals(tag)) cur = new News();
+                    if (cur != null && "enclosure".equals(tag)) {
+                        String u = p.getAttributeValue(null, "url");
+                        if (u != null && cur.image.length() == 0) cur.image = u;
+                    }
+                    if (cur != null && "media:content".equals(tag)) {
+                        String u = p.getAttributeValue(null, "url");
+                        if (u != null && cur.image.length() == 0) cur.image = u;
+                    }
+                    if (cur != null && "source".equals(tag)) {
+                        String s = p.nextText();
+                        if (s != null) cur.source = s.trim();
+                    }
+                } else if ((ev == XmlPullParser.TEXT || ev == XmlPullParser.CDSECT) && cur != null && tag != null) {
+                    String txt = p.getText();
+                    if ("title".equals(tag)) cur.title = (cur.title + " " + txt).trim();
+                    else if ("link".equals(tag)) cur.link = (cur.link + txt).trim();
+                    else if ("pubDate".equals(tag)) cur.time = parseDate(txt.trim(), local);
+                } else if (ev == XmlPullParser.END_TAG) {
+                    if ("item".equals(p.getName()) && cur != null) {
+                        if (cur.title.length() > 4 && cur.link.startsWith("http")) {
+                            if (!local) {
+                                if (cur.source.length() == 0) cur.source = tailSource(cur.title);
+                                cur.title = stripTail(cur.title);
+                            } else if (cur.source.length() == 0) {
+                                cur.source = "اليوم السابع";
+                            }
+                            cur.local = local;
+                            out.add(cur);
+                        }
+                        cur = null;
+                    }
+                    tag = null;
+                }
+                ev = p.next();
+            }
+        } catch (Exception ignored) {
+        }
+        return out;
+    }
+
+    private static String tailSource(String t) {
+        int i = t.lastIndexOf(" - ");
+        return i > 0 ? t.substring(i + 3).trim() : "أخبار";
+    }
+
+    private static String stripTail(String t) {
+        int i = t.lastIndexOf(" - ");
+        if (i > 8 && t.length() - i < 45) return t.substring(0, i).trim();
+        return t;
+    }
+
+    private static final String[] MONTHS = {"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
+            "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"};
+
+    private static long parseDate(String raw, boolean local) {
+        try {
+            if (!local) {
+                SimpleDateFormat f = new SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss zzz", Locale.ENGLISH);
+                return f.parse(raw).getTime();
+            }
+            String s = arabicDigits(raw).replace(",", " ").replace("،", " ");
+            String[] parts = s.trim().split("\\s+");
+            int day = 0, month = -1, year = 0, hour = 0, minute = 0;
+            boolean pm = false, am = false;
+            for (String w : parts) {
+                if (w.matches("\\d+")) {
+                    int v = Integer.parseInt(w);
+                    if (v > 1900) year = v;
+                    else if (day == 0) day = v;
+                    else if (w.length() == 2 && minute == 0 && v < 60 && hour > 0) minute = v;
+                    else if (hour == 0) hour = v;
+                } else {
+                    for (int m = 0; m < MONTHS.length; m++) if (w.contains(MONTHS[m])) month = m;
+                    if (w.equals("م") || w.contains("مساء")) pm = true;
+                    if (w.equals("ص") || w.contains("صباح")) am = true;
+                }
+            }
+            if (pm && hour < 12) hour += 12;
+            if (am && hour == 12) hour = 0;
+            Calendar c = Calendar.getInstance(CAIRO, Locale.US);
+            if (year > 0) c.set(Calendar.YEAR, year);
+            if (month >= 0) c.set(Calendar.MONTH, month);
+            if (day > 0) c.set(Calendar.DAY_OF_MONTH, day);
+            c.set(Calendar.HOUR_OF_DAY, hour);
+            c.set(Calendar.MINUTE, minute);
+            c.set(Calendar.SECOND, 0);
+            long t = c.getTimeInMillis();
+            return t > System.currentTimeMillis() ? System.currentTimeMillis() : t;
+        } catch (Exception e) {
+            return System.currentTimeMillis();
+        }
+    }
+
+    private static String arabicDigits(String s) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            if (ch >= 0x0660 && ch <= 0x0669) sb.append((char) ('0' + (ch - 0x0660)));
+            else if (ch >= 0x06F0 && ch <= 0x06F9) sb.append((char) ('0' + (ch - 0x06F0)));
+            else sb.append(ch);
+        }
+        return sb.toString();
+    }
+
+    // ---- transfers ----------------------------------------------------------
+    private static final String TRANSFERS =
+            "https://webws.365scores.com/web/transfers/?appTypeId=5&langId=27&competitions=552,7,11,649,572";
+
+    public static List<Transfer> transfers(boolean force) throws Exception {
+        String body = force ? Net.get(TRANSFERS) : Net.cached(TRANSFERS, 20 * 60_000L);
+        if (body == null) body = Net.get(TRANSFERS);
+        JSONObject root = new JSONObject(body);
+        JSONArray arr = root.optJSONArray("transfers");
+        List<Transfer> out = new ArrayList<>();
+        if (arr == null) return out;
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject t = arr.optJSONObject(i);
+            if (t == null) continue;
+            Transfer tr = new Transfer();
+            JSONObject player = t.optJSONObject("player");
+            tr.player = player != null ? player.optString("name", "") : t.optString("playerName", "");
+            JSONObject from = t.optJSONObject("fromCompetitor"), to = t.optJSONObject("toCompetitor");
+            tr.from = from != null ? from.optString("name", "") : "";
+            tr.to = to != null ? to.optString("name", "") : "";
+            tr.time = iso(t.optString("transferDate", t.optString("date", "")));
+            if (tr.player.length() > 0 && (tr.from.length() > 0 || tr.to.length() > 0)) out.add(tr);
+        }
+        Collections.sort(out, new Comparator<Transfer>() {
+            public int compare(Transfer a, Transfer b) {
+                return Long.compare(b.time, a.time);
+            }
+        });
+        return out;
+    }
+}
