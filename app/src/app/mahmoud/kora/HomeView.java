@@ -37,6 +37,7 @@ public class HomeView {
     private boolean loading;
     private final Handler ticker = new Handler(Looper.getMainLooper());
     private TextView countdownView;
+    private TextView cdH, cdM, cdS;
     private long heroKickoff;
 
     public HomeView(MainActivity act) {
@@ -295,10 +296,19 @@ public class HomeView {
             score.addView(a);
             mid.addView(score);
         } else {
-            countdownView = Ui.text(c, Ui2.countdown(best.kickoff), 15f, T.GOLD, T.W_BOLD);
-            countdownView.setGravity(Gravity.CENTER);
-            countdownView.setSingleLine(true);
-            mid.addView(countdownView);
+            TextView label = Ui.text(c, "باقي على المباراة", 9.5f, T.TEXT_MUTE, T.W_REG);
+            label.setGravity(Gravity.CENTER);
+            mid.addView(label);
+            mid.addView(Ui.space(c, 5));
+            LinearLayout boxes = Ui.row(c);
+            boxes.setGravity(Gravity.CENTER);
+            long remain = Math.max(0, best.kickoff - System.currentTimeMillis());
+            cdH = countdownBox(c, boxes, String.format(java.util.Locale.US, "%02d", remain / 3_600_000L));
+            boxes.addView(Ui.hspace(c, 4));
+            cdM = countdownBox(c, boxes, String.format(java.util.Locale.US, "%02d", (remain / 60_000L) % 60));
+            boxes.addView(Ui.hspace(c, 4));
+            cdS = countdownBox(c, boxes, String.format(java.util.Locale.US, "%02d", (remain / 1000L) % 60));
+            mid.addView(boxes);
             heroKickoff = best.kickoff;
             startTicker();
         }
@@ -410,16 +420,28 @@ public class HomeView {
         return s;
     }
 
+    private TextView countdownBox(Context c, LinearLayout into, String text) {
+        TextView t = Ui.text(c, text, 14f, T.TEXT, T.W_BOLD);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(T.dp(c, 7), T.dp(c, 5), T.dp(c, 7), T.dp(c, 5));
+        t.setBackground(T.round(0x26FFFFFF, 9, c));
+        into.addView(t);
+        return t;
+    }
+
     private void startTicker() {
         ticker.removeCallbacksAndMessages(null);
-        if (countdownView == null || heroKickoff <= 0) return;
+        if (cdH == null || heroKickoff <= 0) return;
         ticker.postDelayed(new Runnable() {
             public void run() {
-                if (countdownView == null) return;
-                countdownView.setText(Ui2.countdown(heroKickoff));
-                ticker.postDelayed(this, 30_000);
+                if (cdH == null) return;
+                long left = Math.max(0, heroKickoff - System.currentTimeMillis());
+                cdH.setText(String.format(java.util.Locale.US, "%02d", left / 3_600_000L));
+                cdM.setText(String.format(java.util.Locale.US, "%02d", (left / 60_000L) % 60));
+                cdS.setText(String.format(java.util.Locale.US, "%02d", (left / 1000L) % 60));
+                ticker.postDelayed(this, 1000);
             }
-        }, 30_000);
+        }, 1000);
     }
 
     // ---- live strip ---------------------------------------------------------

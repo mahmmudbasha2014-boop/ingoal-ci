@@ -276,8 +276,8 @@ public class MatchesView {
     private LinearLayout teamColumn(Context c, String name, String slug, String color) {
         LinearLayout side = Ui.col(c);
         side.setGravity(Gravity.CENTER);
-        View crest = Crests.view(c, name, slug, color, 44);
-        side.addView(crest, new LinearLayout.LayoutParams(T.dp(c, 44), T.dp(c, 44)));
+        View crest = Crests.view(c, name, slug, color, 50);
+        side.addView(crest, new LinearLayout.LayoutParams(T.dp(c, 50), T.dp(c, 50)));
         side.addView(Ui.space(c, 6));
         TextView t = Ui.text(c, name, 11.5f, T.INK, T.W_BOLD);
         t.setMaxLines(2);
