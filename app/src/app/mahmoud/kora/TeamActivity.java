@@ -40,6 +40,7 @@ public class TeamActivity extends Activity {
         body = Ui.col(this);
         scroll.addView(body);
         root.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        root.setLayoutDirection(android.view.View.LAYOUT_DIRECTION_RTL);
         setContentView(root);
         render(new ArrayList<>());
         load();

@@ -86,6 +86,7 @@ public class ArticleActivity extends Activity {
         foot.addView(open);
         root.addView(foot);
 
+        root.setLayoutDirection(android.view.View.LAYOUT_DIRECTION_RTL);
         setContentView(root);
     }
 

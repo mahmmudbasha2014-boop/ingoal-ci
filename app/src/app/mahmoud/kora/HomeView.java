@@ -190,16 +190,19 @@ public class HomeView {
             score.addView(a);
             mid.addView(score);
         } else {
-            countdownView = Ui.text(c, Ui2.countdown(best.kickoff), 17f, T.GOLD, T.W_BOLD);
+            countdownView = Ui.text(c, Ui2.countdown(best.kickoff), 15f, T.GOLD, T.W_BOLD);
+            countdownView.setGravity(Gravity.CENTER);
             mid.addView(countdownView);
             heroKickoff = best.kickoff;
             startTicker();
         }
-        TextView status = Ui.text(c, Ui2.statusLine(best), 11.5f, best.live ? T.LIVE : T.TEXT_DIM, T.W_MED);
-        status.setGravity(Gravity.CENTER);
-        mid.addView(Ui.space(c, 4));
-        mid.addView(status);
-        teams.addView(mid, new LinearLayout.LayoutParams(T.dp(c, 96), ViewGroup.LayoutParams.WRAP_CONTENT));
+        if (best.live || best.finished) {
+            TextView status = Ui.text(c, Ui2.statusLine(best), 11.5f, best.live ? T.LIVE : T.TEXT_DIM, T.W_MED);
+            status.setGravity(Gravity.CENTER);
+            mid.addView(Ui.space(c, 4));
+            mid.addView(status);
+        }
+        teams.addView(mid, new LinearLayout.LayoutParams(T.dp(c, 112), ViewGroup.LayoutParams.WRAP_CONTENT));
         teams.addView(left, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         card.addView(teams);
 
@@ -381,7 +384,7 @@ public class HomeView {
         sliderHolder.removeAllViews();
         List<Api.News> top = new ArrayList<>();
         for (Api.News n : items) {
-            if (n.image != null && n.image.startsWith("http")) top.add(n);
+            top.add(n);
             if (top.size() == 5) break;
         }
         if (top.isEmpty()) return;
@@ -412,7 +415,7 @@ public class HomeView {
         ImageView img = new ImageView(c);
         img.setScaleType(ImageView.ScaleType.CENTER_CROP);
         card.addView(img, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        Crests.loadInto(img, n.image, T.R_MD);
+        fillImage(img, n, T.R_MD);
 
         View scrim = new View(c);
         scrim.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
@@ -475,7 +478,8 @@ public class HomeView {
         LinearLayout meta = Ui.row(c);
         meta.addView(Ui.pill(c, n.local ? "مصري" : "عالمي", n.local ? T.GOLD : T.TEXT_DIM, n.local ? 0x22F5C451 : 0x1AFFFFFF));
         meta.addView(Ui.hspace(c, 6));
-        meta.addView(Ui.text(c, n.source + " · " + Ui2.ago(n.time), 10.5f, T.TEXT_MUTE, T.W_REG));
+        String ago = Ui2.ago(n.time);
+        meta.addView(Ui.text(c, "الآن".equals(ago) ? n.source : n.source + " · " + ago, 10.5f, T.TEXT_MUTE, T.W_REG));
         text.addView(meta);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         tlp.setMarginStart(T.dp(c, 10));
@@ -489,9 +493,21 @@ public class HomeView {
         ImageView iv = new ImageView(c);
         iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
         thumb.addView(iv, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        if (n.image != null && n.image.startsWith("http")) Crests.loadInto(iv, n.image, T.R_SM);
+        fillImage(iv, n, T.R_SM);
         row.addView(thumb, new LinearLayout.LayoutParams(T.dp(c, 84), T.dp(c, 66)));
         return row;
+    }
+
+    /** Article image when the feed carries one, otherwise the page's own og:image. */
+    private void fillImage(final ImageView iv, final Api.News n, final int radius) {
+        if (n.image != null && n.image.startsWith("http")) {
+            Crests.loadInto(iv, n.image, radius);
+            return;
+        }
+        Bg.run(() -> {
+            final String u = Api.ogImage(n.link);
+            if (u != null) Bg.ui(() -> Crests.loadInto(iv, u, radius));
+        });
     }
 
     private void openArticle(Api.News n) {

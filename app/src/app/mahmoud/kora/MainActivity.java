@@ -53,8 +53,10 @@ public class MainActivity extends Activity {
         if (android.os.Build.VERSION.SDK_INT >= 23) {
             getWindow().getDecorView().setSystemUiVisibility(0);
         }
-        setContentView(build());
-        select(TAB_HOME, false);
+        View shell = build();
+        shell.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        setContentView(shell);
+        select(getIntent().getIntExtra("tab", TAB_HOME), false);
     }
 
     private View build() {

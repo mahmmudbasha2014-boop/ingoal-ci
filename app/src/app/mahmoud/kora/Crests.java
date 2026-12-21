@@ -91,6 +91,7 @@ public final class Crests {
     public static String initials(String name) {
         if (name == null) return "?";
         String clean = name.replaceAll("[\\p{Punct}]", " ").trim();
+        if (clean.startsWith("ال") && clean.length() > 4) clean = clean.substring(2);
         String[] parts = clean.split("\\s+");
         StringBuilder sb = new StringBuilder();
         if (parts.length == 1) {
@@ -134,7 +135,7 @@ public final class Crests {
                 stroke.setStrokeWidth(Math.max(1f, r * 0.06f));
                 stroke.setColor(0x33FFFFFF);
                 canvas.drawCircle(cx, cy, r - stroke.getStrokeWidth() / 2f, stroke);
-                tp.setColor(Color.WHITE);
+                tp.setColor(luminance(color) > 0.62f ? 0xFF1A1024 : Color.WHITE);
                 tp.setTextSize(r * 0.95f);
                 tp.setTextAlign(Paint.Align.CENTER);
                 tp.setFakeBoldText(true);
@@ -173,6 +174,11 @@ public final class Crests {
             load(iv, u);
         }
         return box;
+    }
+
+    private static float luminance(int color) {
+        float r = Color.red(color) / 255f, g = Color.green(color) / 255f, b = Color.blue(color) / 255f;
+        return 0.299f * r + 0.587f * g + 0.114f * b;
     }
 
     private static int parseColor(String hex) {

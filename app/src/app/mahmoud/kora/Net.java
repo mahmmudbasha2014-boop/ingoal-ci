@@ -103,6 +103,33 @@ public final class Net {
         throw last != null ? last : new RuntimeException("HTTP failed");
     }
 
+    public static void put(String url, String body) {
+        store(url, body);
+    }
+
+    /** Reads only the head of a page: enough for og:image, cheap on a phone connection. */
+    public static String getLimited(String url, int maxBytes) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        c.setConnectTimeout(8000);
+        c.setReadTimeout(9000);
+        c.setRequestProperty("User-Agent", UA);
+        c.setRequestProperty("Accept-Encoding", "identity");
+        try {
+            InputStream in = c.getInputStream();
+            ByteArrayOutputStream bos = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                bos.write(buf, 0, n);
+                if (bos.size() >= maxBytes) break;
+            }
+            in.close();
+            return new String(bos.toByteArray(), "UTF-8");
+        } finally {
+            c.disconnect();
+        }
+    }
+
     private static void store(String url, String body) {
         MEM.put(url, body);
         MEM_AT.put(url, System.currentTimeMillis());

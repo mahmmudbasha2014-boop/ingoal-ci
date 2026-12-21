@@ -61,6 +61,7 @@ public class SearchActivity extends Activity {
         results.setPadding(T.dp(this, 16), T.dp(this, 8), T.dp(this, 16), T.dp(this, 24));
         scroll.addView(results);
         root.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        root.setLayoutDirection(android.view.View.LAYOUT_DIRECTION_RTL);
         setContentView(root);
 
         input.addTextChangedListener(new TextWatcher() {

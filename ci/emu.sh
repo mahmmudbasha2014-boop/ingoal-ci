@@ -1,5 +1,6 @@
 #!/bin/bash
-# Walks every screen on the emulator, screenshots each one, and fails on a crash.
+# Walks every screen on the emulator through explicit intents (no fragile coordinate taps),
+# screenshots each one, and fails on a crash.
 set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 PKG=app.mahmoud.kora
@@ -9,12 +10,8 @@ adb shell settings put global window_animation_scale 0 || true
 adb shell settings put global transition_animation_scale 0 || true
 adb install -r "$ROOT/build/ingoal-ci.apk" || exit 1
 adb logcat -c || true
-adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
-sleep 12
-adb exec-out screencap -p > "$SHOTS/01_home.png"
-adb shell input swipe 540 1400 540 500 300
-sleep 2
-adb exec-out screencap -p > "$SHOTS/02_home_scrolled.png"
+
+shot() { sleep "${2:-3}"; adb exec-out screencap -p > "$SHOTS/$1.png"; echo "shot $1"; }
 
 tap_text() {
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
@@ -32,39 +29,64 @@ for tag in re.findall(r'<node[^>]*>', s):
     if not mt or not mb:
         continue
     if mt.group(1).strip() == want:
-        x = (int(mb.group(1)) + int(mb.group(3))) // 2
-        y = (int(mb.group(2)) + int(mb.group(4))) // 2
-        print(x, y)
+        print((int(mb.group(1)) + int(mb.group(3))) // 2, (int(mb.group(2)) + int(mb.group(4))) // 2)
         break
 PY
 )
-  if [ -n "$XY" ]; then adb shell input tap $XY; return 0; fi
-  return 1
+  if [ -n "$XY" ]; then adb shell input tap $XY; echo "tapped $1"; return 0; fi
+  echo "not found: $1"; return 1
 }
 
-tap_text "المباريات"; sleep 8
-adb exec-out screencap -p > "$SHOTS/03_matches.png"
-adb shell input tap 540 420; sleep 8
-adb exec-out screencap -p > "$SHOTS/04_match.png"
-tap_text "الأرقام" && sleep 4 && adb exec-out screencap -p > "$SHOTS/05_match_stats.png"
-tap_text "المعلومات" && sleep 2 && adb exec-out screencap -p > "$SHOTS/06_match_info.png"
-adb shell input keyevent KEYCODE_BACK; sleep 2
+# a real match id for the day, straight from the feed the app reads
+GID=$(python3 - <<'PY'
+import json, urllib.request, datetime, zoneinfo
+try:
+    d = datetime.datetime.now(zoneinfo.ZoneInfo('Africa/Cairo')).strftime('%d/%m/%Y')
+    u = ('https://webws.365scores.com/web/games/allscores/?appTypeId=5&langId=27&timezoneName=Africa/Cairo'
+         '&sports=1&startDate=%s&endDate=%s&showOdds=false' % (d, d))
+    req = urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0 (Linux; Android 13)'})
+    j = json.load(urllib.request.urlopen(req, timeout=20))
+    print(j['games'][0]['id'] if j.get('games') else '')
+except Exception:
+    print('')
+PY
+)
+echo "game id: $GID"
 
-tap_text "الترتيب"; sleep 8
-adb exec-out screencap -p > "$SHOTS/07_table.png"
-tap_text "الدوري الإنجليزي"; sleep 6
-adb exec-out screencap -p > "$SHOTS/08_table_epl.png"
+adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
+shot 01_home 14
+adb shell input swipe 540 1400 540 600 300
+shot 02_home_scrolled 3
 
-tap_text "الانتقالات"; sleep 7
-adb exec-out screencap -p > "$SHOTS/09_transfers.png"
+adb shell am start -n $PKG/.MainActivity --ei tab 1 >/dev/null 2>&1
+shot 03_matches 9
 
-tap_text "فريقي"; sleep 5
-adb exec-out screencap -p > "$SHOTS/10_myteam.png"
+if [ -n "$GID" ]; then
+  adb shell am start -n $PKG/.MatchActivity --el gameId "$GID" >/dev/null 2>&1
+  shot 04_match 9
+  tap_text "الأرقام" && shot 05_match_stats 4
+  tap_text "المعلومات" && shot 06_match_info 3
+  tap_text "التشكيل" && shot 06b_lineups 4
+fi
 
-tap_text "الرئيسية"; sleep 5
-adb shell input tap 980 150; sleep 3
-adb shell input text "%%s" >/dev/null 2>&1 || true
-adb exec-out screencap -p > "$SHOTS/11_search.png"
+adb shell am start -n $PKG/.MainActivity --ei tab 2 >/dev/null 2>&1
+shot 07_table 9
+tap_text "الدوري الإنجليزي" && shot 08_table_epl 7
+
+adb shell am start -n $PKG/.MainActivity --ei tab 3 >/dev/null 2>&1
+shot 09_transfers 8
+
+adb shell am start -n $PKG/.MainActivity --ei tab 4 >/dev/null 2>&1
+shot 10_myteam 6
+
+adb shell am start -n $PKG/.SearchActivity >/dev/null 2>&1
+shot 11_search 4
+
+adb shell am start -n $PKG/.TeamActivity --es name "الأهلي" --es slug "al-ahly" --es color "#C8102E" >/dev/null 2>&1
+shot 12_team 7
+
+adb shell am start -n $PKG/.ArticleActivity --es url "https://www.youm7.com/" --es title "اليوم السابع" --es source "اليوم السابع" >/dev/null 2>&1
+shot 13_article 9
 
 adb shell dumpsys activity activities | grep -i "mResumedActivity" > "$SHOTS/resumed.txt" || true
 adb logcat -d > "$SHOTS/logcat.txt" || true

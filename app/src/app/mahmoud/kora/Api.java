@@ -652,6 +652,33 @@ public final class Api {
         return sb.toString();
     }
 
+    /** The article's own preview image, read from the page head and cached for a day. */
+    public static String ogImage(String articleUrl) {
+        if (articleUrl == null || !articleUrl.startsWith("http")) return null;
+        String key = "og:" + articleUrl;
+        String hit = Net.cached(key, 24 * 3600_000L);
+        if (hit != null) return hit.length() == 0 ? null : hit;
+        String found = null;
+        try {
+            String html = Net.getLimited(articleUrl, 140_000);
+            found = firstMatch(html, "property=[\"']og:image[\"'][^>]{0,200}?content=[\"']([^\"']+)");
+            if (found == null) found = firstMatch(html, "content=[\"']([^\"']+)[\"'][^>]{0,200}?property=[\"']og:image");
+            if (found == null) found = firstMatch(html, "name=[\"']twitter:image[\"'][^>]{0,200}?content=[\"']([^\"']+)");
+        } catch (Exception ignored) {
+        }
+        Net.put(key, found == null ? "" : found);
+        return found;
+    }
+
+    private static String firstMatch(String html, String regex) {
+        try {
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile(regex).matcher(html);
+            if (m.find()) return m.group(1);
+        } catch (Exception ignored) {
+        }
+        return null;
+    }
+
     // ---- transfers ----------------------------------------------------------
     private static final String TRANSFERS =
             "https://webws.365scores.com/web/transfers/?appTypeId=5&langId=27&competitions=552,7,11,649,572";

@@ -250,7 +250,9 @@ public class MatchesView {
         } else {
             mid.addView(Ui.text(c, Ui2.clock(m.kickoff), 14f, T.TEXT, T.W_BOLD));
         }
-        TextView st = Ui.text(c, Ui2.statusLine(m), 10f, m.live ? T.LIVE : (m.finished ? T.TEXT_MUTE : T.TEXT_DIM), T.W_MED);
+        String second = m.live || m.finished ? Ui2.statusLine(m)
+                : (m.round != null && m.round.length() > 0 ? m.round : "لم تبدأ");
+        TextView st = Ui.text(c, second, 10f, m.live ? T.LIVE : (m.finished ? T.TEXT_MUTE : T.TEXT_DIM), T.W_MED);
         st.setGravity(Gravity.CENTER);
         mid.addView(Ui.space(c, 3));
         mid.addView(st);
