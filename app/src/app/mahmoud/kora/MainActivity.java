@@ -216,6 +216,9 @@ public class MainActivity extends Activity {
         }
 
         panel.addView(Ui.flex(this));
+        TextView about = Ui.text(this, "الشعارات ملك أنديتها · المصادر في ملف LICENSES", 9.5f, T.TEXT_MUTE, T.W_REG);
+        about.setPadding(T.dp(this, 18), T.dp(this, 10), T.dp(this, 18), T.dp(this, 4));
+        panel.addView(about);
         panel.post(() -> {
             panel.getLayoutParams().width = Math.min(T.dp(this, 300), (int) (getResources().getDisplayMetrics().widthPixels * 0.86f));
             panel.requestLayout();
