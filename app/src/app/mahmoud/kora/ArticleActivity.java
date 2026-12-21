@@ -139,26 +139,57 @@ public class ArticleActivity extends Activity {
     private static final Pattern P_TITLE = Pattern.compile("<title[^>]*>(.*?)</title>", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
     private static final Pattern P_P = Pattern.compile("<p[^>]*>(.*?)</p>", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
     private static final Pattern P_TIME = Pattern.compile("<meta[^>]+property=[\"']article:published_time[\"'][^>]+content=[\"']([^\"']+)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern P_H1 = Pattern.compile("<h1[^>]*>(.*?)</h1>", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
+    private static final Pattern P_BODY = Pattern.compile("<(article|div)[^>]+class=[\"'][^\"']*(article|body|content|story)[^\"']*[\"'][^>]*>(.*?)</\1>", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
+    private static final Pattern P_IMG = Pattern.compile("<img[^>]+src=[\"']([^\"']+)[\"']", Pattern.CASE_INSENSITIVE);
 
     /** Reads the article out of the page: its own picture, its title and its paragraphs. */
     private static Article parse(String html) {
         Article a = new Article();
-        Matcher m = P_OGIMG.matcher(html);
-        if (m.find()) a.image = m.group(1);
-        m = P_OGTITLE.matcher(html);
+        Matcher m = P_OGTITLE.matcher(html);
         if (m.find()) a.title = clean(m.group(1));
+        m = P_H1.matcher(html);
+        if (m.find()) {
+            String h1 = clean(m.group(1));
+            if (h1.length() > 12) a.title = h1;
+        }
         if (a.title == null) {
             m = P_TITLE.matcher(html);
             if (m.find()) a.title = clean(m.group(1));
         }
         m = P_TIME.matcher(html);
         if (m.find()) a.meta = m.group(1);
-        m = P_P.matcher(html);
+
+        // the article block itself, so the page's "most read" list is not mistaken for the story
+        String block = html;
+        Matcher b = P_BODY.matcher(html);
+        String best = null;
+        while (b.find()) {
+            String candidate = b.group(3);
+            if (best == null || candidate.length() > best.length()) best = candidate;
+        }
+        if (best != null && best.length() > 300) block = best;
+
+        m = P_P.matcher(block);
         while (m.find()) {
             String text = clean(m.group(1));
             if (text.length() < 40) continue;
             if (text.contains("حقوق النشر") || text.contains("جميع الحقوق")) continue;
             a.paragraphs.add(text);
+        }
+
+        // a picture from the story itself beats the site's logo in og:image
+        m = P_IMG.matcher(block);
+        while (m.find()) {
+            String src = m.group(1);
+            String low = src.toLowerCase();
+            if (low.contains("logo") || low.contains("icon") || low.endsWith(".gif")) continue;
+            a.image = src;
+            break;
+        }
+        if (a.image == null) {
+            m = P_OGIMG.matcher(html);
+            if (m.find()) a.image = m.group(1);
         }
         return a;
     }
@@ -169,7 +200,9 @@ public class ArticleActivity extends Activity {
                 .replaceAll("(?s)<[^>]+>", " ")
                 .replace("&nbsp;", " ").replace("&quot;", "\"").replace("&#39;", "'")
                 .replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">")
-                .replace("&ldquo;", "\u201C").replace("&rdquo;", "\u201D");
+                .replace("&ldquo;", "\u201C").replace("&rdquo;", "\u201D")
+                .replace("&hellip;", "…").replace("&mdash;", "—").replace("&ndash;", "–");
+        s = s.replaceAll("&#\\d+;", "").replaceAll("&[a-zA-Z]+;", " ");
         return s.replaceAll("\\s+", " ").trim();
     }
 
