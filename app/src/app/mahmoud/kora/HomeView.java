@@ -311,6 +311,18 @@ public class HomeView {
             boxes.addView(Ui.hspace(c, 4));
             cdS = countdownBox(c, boxes, String.format(java.util.Locale.US, "%02d", (remain / 1000L) % 60));
             mid.addView(boxes);
+            LinearLayout units = Ui.row(c);
+            units.setGravity(Gravity.CENTER);
+            String[] names = {"ساعة", "دقيقة", "ثانية"};
+            for (int i = 0; i < names.length; i++) {
+                TextView u = Ui.text(c, names[i], 8f, T.TEXT_MUTE, T.W_REG);
+                u.setGravity(Gravity.CENTER);
+                LinearLayout.LayoutParams ulp = new LinearLayout.LayoutParams(T.dp(c, 30), ViewGroup.LayoutParams.WRAP_CONTENT);
+                if (i > 0) ulp.setMarginStart(T.dp(c, 4));
+                units.addView(u, ulp);
+            }
+            mid.addView(Ui.space(c, 3));
+            mid.addView(units);
             heroKickoff = best.kickoff;
             startTicker();
         }
@@ -597,27 +609,41 @@ public class HomeView {
     }
 
     private View newsRow(Context c, final Api.News n) {
+        boolean hasPicture = n.image != null && n.image.startsWith("http");
         LinearLayout row = Ui.row(c);
+
+        if (!hasPicture) {
+            // no picture from the source: a plain line of text, the way a newspaper list reads
+            row.setPadding(T.dp(c, 4), T.dp(c, 12), T.dp(c, 4), T.dp(c, 12));
+            LinearLayout textOnly = Ui.col(c);
+            TextView head = Ui.text(c, n.title, 13.5f, T.INK, T.W_BOLD);
+            head.setMaxLines(3);
+            head.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            textOnly.addView(head);
+            textOnly.addView(Ui.space(c, 5));
+            String ago0 = Ui2.ago(n.time);
+            textOnly.addView(Ui.text(c, n.source + (n.local ? " · مصري" : "") + ("الآن".equals(ago0) ? "" : " · " + ago0),
+                    10.5f, T.INK_MUTE, T.W_REG));
+            row.addView(textOnly, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            row.setOnClickListener(v -> openArticle(n));
+            return row;
+        }
+
         row.setPadding(T.dp(c, 10), T.dp(c, 10), T.dp(c, 10), T.dp(c, 10));
         row.setBackground(T.pressable(T.round(T.CARD, 20, c), 0x1A000000));
         row.setElevation(T.dpf(c, 1.2f));
         row.setOnClickListener(v -> openArticle(n));
 
-        boolean hasPicture = n.image != null && n.image.startsWith("http");
-        if (hasPicture) {
-            FrameLayout thumb = new FrameLayout(c);
-            GradientDrawable ph = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{T.CARD_SOFT, 0xFFE7E7EA});
-            ph.setCornerRadius(T.dpf(c, 14));
-            thumb.setBackground(ph);
-            thumb.setClipToOutline(true);
-            ImageView iv = new ImageView(c);
-            iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            thumb.addView(iv, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            fillImage(iv, n, 14);
-            row.addView(thumb, new LinearLayout.LayoutParams(T.dp(c, 104), T.dp(c, 78)));
-        } else {
-            row.addView(sourceBlock(c, n.source), new LinearLayout.LayoutParams(T.dp(c, 104), T.dp(c, 78)));
-        }
+        FrameLayout thumb = new FrameLayout(c);
+        GradientDrawable ph = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{T.CARD_SOFT, 0xFFE7E7EA});
+        ph.setCornerRadius(T.dpf(c, 14));
+        thumb.setBackground(ph);
+        thumb.setClipToOutline(true);
+        ImageView iv = new ImageView(c);
+        iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        thumb.addView(iv, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        fillImage(iv, n, 14);
+        row.addView(thumb, new LinearLayout.LayoutParams(T.dp(c, 104), T.dp(c, 78)));
 
         LinearLayout text = Ui.col(c);
         TextView title = Ui.text(c, n.title, 13f, T.INK, T.W_BOLD);
@@ -626,8 +652,8 @@ public class HomeView {
         text.addView(title);
         text.addView(Ui.space(c, 6));
         String ago = Ui2.ago(n.time);
-        String meta = n.source + (n.local ? " · مصري" : "") + ("الآن".equals(ago) ? "" : " · " + ago);
-        text.addView(Ui.text(c, meta, 10.5f, T.INK_DIM, T.W_REG));
+        text.addView(Ui.text(c, n.source + (n.local ? " · مصري" : "") + ("الآن".equals(ago) ? "" : " · " + ago),
+                10.5f, T.INK_DIM, T.W_REG));
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         tlp.setMarginStart(T.dp(c, 10));
         row.addView(text, tlp);
@@ -637,7 +663,10 @@ public class HomeView {
     /** Article image when the feed carries one, otherwise the page's own og:image. */
     private void fillImage(final ImageView iv, final Api.News n, final int radius) {
         if (n.image != null && n.image.startsWith("http")) {
-            Crests.loadInto(iv, n.image, radius);
+            Crests.loadInto(iv, n.image, radius, () -> Bg.run(() -> {
+                final String alt = Api.ogImage(n.link);
+                if (alt != null && !alt.equals(n.image)) Bg.ui(() -> Crests.loadInto(iv, alt, radius));
+            }));
             return;
         }
         Bg.run(() -> {

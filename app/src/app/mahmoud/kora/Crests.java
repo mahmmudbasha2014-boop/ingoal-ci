@@ -220,6 +220,11 @@ public final class Crests {
     }
 
     public static void loadInto(final ImageView view, final String url, final int cornerRadiusDp) {
+        loadInto(view, url, cornerRadiusDp, null);
+    }
+
+    /** Same, but tells the caller when the picture could not be fetched, so it can try another source. */
+    public static void loadInto(final ImageView view, final String url, final int cornerRadiusDp, final Runnable onFail) {
         final String key = Integer.toHexString(url.hashCode());
         Bitmap mem = cache.get(key);
         if (mem != null) {
@@ -229,7 +234,10 @@ public final class Crests {
         view.setTag(key);
         pool.execute(() -> {
             final Bitmap b = fetch(url, key);
-            if (b == null) return;
+            if (b == null) {
+                if (onFail != null) main.post(onFail);
+                return;
+            }
             main.post(() -> {
                 if (key.equals(view.getTag())) {
                     view.setImageBitmap(b);
