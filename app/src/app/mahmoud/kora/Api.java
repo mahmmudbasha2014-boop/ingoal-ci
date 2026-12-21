@@ -891,6 +891,18 @@ public final class Api {
     private static final String TRANSFERS =
             "https://webws.365scores.com/web/transfers/?appTypeId=5&langId=27&competitions=552,7,11,649,572";
 
+    private static HashMap<Long, String> idNames(JSONArray arr) {
+        HashMap<Long, String> map = new HashMap<>();
+        if (arr == null) return map;
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject o = arr.optJSONObject(i);
+            if (o == null) continue;
+            String name = o.optString("name", "");
+            if (name.length() > 0) map.put(o.optLong("id"), name);
+        }
+        return map;
+    }
+
     public static List<Transfer> transfers(boolean force) throws Exception {
         String body = force ? Net.get(TRANSFERS) : Net.cached(TRANSFERS, 20 * 60_000L);
         if (body == null) body = Net.get(TRANSFERS);
@@ -898,16 +910,19 @@ public final class Api {
         JSONArray arr = root.optJSONArray("transfers");
         List<Transfer> out = new ArrayList<>();
         if (arr == null) return out;
+        HashMap<Long, String> players = idNames(root.optJSONArray("athletes"));
+        HashMap<Long, String> clubs = idNames(root.optJSONArray("competitors"));
         for (int i = 0; i < arr.length(); i++) {
             JSONObject t = arr.optJSONObject(i);
             if (t == null) continue;
             Transfer tr = new Transfer();
-            JSONObject player = t.optJSONObject("player");
-            tr.player = player != null ? player.optString("name", "") : t.optString("playerName", "");
-            JSONObject from = t.optJSONObject("fromCompetitor"), to = t.optJSONObject("toCompetitor");
-            tr.from = from != null ? from.optString("name", "") : "";
-            tr.to = to != null ? to.optString("name", "") : "";
-            tr.time = iso(t.optString("transferDate", t.optString("date", "")));
+            String player = players.get(t.optLong("athleteId"));
+            tr.player = player != null ? player : t.optString("playerName", "");
+            String from = clubs.get(t.optLong("origin"));
+            String to = clubs.get(t.optLong("target"));
+            tr.from = from != null ? from : "";
+            tr.to = to != null ? to : "";
+            tr.time = iso(t.optString("time", t.optString("transferDate", t.optString("date", ""))));
             if (tr.player.length() > 0 && (tr.from.length() > 0 || tr.to.length() > 0)) out.add(tr);
         }
         Collections.sort(out, new Comparator<Transfer>() {

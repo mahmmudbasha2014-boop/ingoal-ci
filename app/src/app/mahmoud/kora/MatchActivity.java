@@ -355,13 +355,19 @@ public class MatchActivity extends Activity {
     }
 
     private void infoTab(LinearLayout parent) {
-        parent.addView(infoRow("الملعب", detail.venue));
-        parent.addView(infoRow("الحكم", detail.referee));
-        parent.addView(infoRow("الجولة", detail.m.round));
-        if (detail.tv != null && detail.tv.length() > 0) parent.addView(infoRow("النقل", detail.tv));
+        addInfo(parent, "الملعب", detail.venue);
+        addInfo(parent, "الحكم", detail.referee);
+        addInfo(parent, "الجولة", detail.m.round);
+        addInfo(parent, "النقل", detail.tv);
         if (detail.attendance != null && detail.attendance.length() > 0)
-            parent.addView(infoRow("الحضور", detail.attendance));
-        parent.addView(infoRow("البطولة", detail.m.compName));
+            addInfo(parent, "الحضور", detail.attendance);
+        addInfo(parent, "البطولة", detail.m.compName);
+    }
+
+    /** Adds the row only when the source actually gave a value; an empty field is left out, not filled with a stand-in. */
+    private void addInfo(android.widget.LinearLayout parent, String label, String value) {
+        if (value == null || value.trim().length() == 0) return;
+        parent.addView(infoRow(label, value.trim()));
     }
 
     private View infoRow(String label, String value) {

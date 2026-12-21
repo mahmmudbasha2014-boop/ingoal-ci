@@ -88,6 +88,21 @@ public final class Diag {
         }
     }
 
+    /** True when Android says a network is up, which is what makes "no source answers" suspicious. */
+    public static boolean connected(Context c) {
+        try {
+            android.net.ConnectivityManager cm = (android.net.ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
+            android.net.NetworkInfo ni = cm.getActiveNetworkInfo();
+            return ni != null && ni.isConnected();
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** The MIUI per-app data switch: when every source fails but the phone is online, this is the usual cause. */
+    public static final String HINT_LINE = "لو مفيش أي مصدر بيوصل، اتأكد إن استخدام البيانات مش متقفّل للتطبيق";
+    public static final String HINT_STEPS = "الإعدادات ← التطبيقات ← IN GOAL ← استخدام البيانات ← فعّل الواي فاي والبيانات";
+
     public static String report(Context c, List<Probe> probes) {
         StringBuilder sb = new StringBuilder();
         sb.append("IN GOAL ").append(version(c)).append(" · تشخيص الشبكة\n");
@@ -99,6 +114,12 @@ public final class Diag {
         sb.append("المشغّل: ").append(carrier(c)).append("\n");
         sb.append("VPN: ").append(vpn(c) ? "شغال" : "مقفول").append("\n");
         sb.append("DNS: ").append(dns()).append("\n\n");
+        boolean allFailed = !probes.isEmpty();
+        for (Probe p : probes) if (p.ok) allFailed = false;
+        if (allFailed && connected(c)) {
+            sb.append("! ").append(HINT_LINE).append("\n");
+            sb.append("  ").append(HINT_STEPS).append("\n\n");
+        }
         for (Probe p : probes) {
             sb.append(p.ok ? "✓ " : "✗ ").append(p.label).append(" — ").append(p.result);
             if (p.ms > 0) sb.append(" · ").append(p.ms).append("ms");

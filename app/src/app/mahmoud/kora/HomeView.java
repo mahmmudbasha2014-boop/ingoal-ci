@@ -175,6 +175,7 @@ public class HomeView {
             r.setPadding(0, T.dp(c, 3), 0, 0);
             box.addView(r);
         }
+        dataHint(box);
         box.addView(Ui.space(c, 10));
         LinearLayout actions = Ui.row(c);
         TextView retry = Ui.text(c, "جرّب تاني", 12f, T.BG, T.W_BOLD);
@@ -216,6 +217,7 @@ public class HomeView {
             r.setPadding(0, T.dp(c, 3), 0, 0);
             box.addView(r);
         }
+        dataHint(box);
         box.addView(Ui.space(c, 10));
         LinearLayout actions = Ui.row(c);
         TextView retry = Ui.text(c, "جرّب تاني", 12f, T.BG, T.W_BOLD);
@@ -231,6 +233,18 @@ public class HomeView {
         actions.addView(diag);
         box.addView(actions);
         newsHolder.addView(box);
+    }
+
+    /** Shown only when the phone is online yet every source failed: MIUI can switch a single app's data off. */
+    private void dataHint(LinearLayout box) {
+        Context c = act;
+        if (!Diag.connected(c)) return;
+        TextView line = Ui.text(c, Diag.HINT_LINE, 11f, T.INK_DIM, T.W_BOLD);
+        line.setPadding(0, T.dp(c, 8), 0, 0);
+        box.addView(line);
+        TextView steps = Ui.text(c, Diag.HINT_STEPS, 10.5f, T.INK_MUTE, T.W_REG);
+        steps.setPadding(0, T.dp(c, 2), 0, 0);
+        box.addView(steps);
     }
 
     /** The sentence the phone shows, so a failure is never just "no connection". */
