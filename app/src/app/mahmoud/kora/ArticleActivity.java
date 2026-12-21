@@ -28,6 +28,7 @@ import java.util.regex.Pattern;
 public class ArticleActivity extends Activity {
 
     private String url;
+    private static final int HEADER_TITLE_ID = 0x7f0a1234;
     private String title;
     private String source;
     private LinearLayout body;
@@ -56,6 +57,7 @@ public class ArticleActivity extends Activity {
         bar.addView(Ui.iconButton(this, R.drawable.ic_back, 38, this::finish));
         LinearLayout titles = Ui.col(this);
         TextView t = Ui.text(this, title == null ? "" : title, 12f, T.TEXT, T.W_BOLD);
+        t.setId(HEADER_TITLE_ID);
         t.setMaxLines(2);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         titles.addView(t);
@@ -148,6 +150,34 @@ public class ArticleActivity extends Activity {
     private static final Pattern P_IMG = Pattern.compile("<img[^>]+src=[\"']([^\"']+)[\"']", Pattern.CASE_INSENSITIVE);
 
     /** Reads the article out of the page: its own picture, its title and its paragraphs. */
+    private static final String[] MONTHS_AR = {"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
+            "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"};
+
+    /** "2026-12-21T06:00:00" reads as a machine stamp; the screen shows "21 ديسمبر 2026 · 6:00 ص". */
+    private static String prettyDate(String iso) {
+        if (iso == null) return "";
+        String v = iso.trim();
+        if (v.length() < 10) return "";
+        try {
+            int y = Integer.parseInt(v.substring(0, 4));
+            int mo = Integer.parseInt(v.substring(5, 7));
+            int d = Integer.parseInt(v.substring(8, 10));
+            StringBuilder sb = new StringBuilder();
+            sb.append(d).append(" ").append(MONTHS_AR[Math.max(0, Math.min(11, mo - 1))]).append(" ").append(y);
+            if (v.length() >= 16 && v.charAt(10) == 'T') {
+                int h = Integer.parseInt(v.substring(11, 13));
+                int mi = Integer.parseInt(v.substring(14, 16));
+                String suffix = h < 12 ? "ص" : "م";
+                int h12 = h % 12;
+                if (h12 == 0) h12 = 12;
+                sb.append(" · ").append(h12).append(":").append(mi < 10 ? "0" + mi : String.valueOf(mi)).append(" ").append(suffix);
+            }
+            return sb.toString();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
     private static String unescapeJson(String v) {
         StringBuilder b = new StringBuilder(v.length());
         for (int i = 0; i < v.length(); i++) {
@@ -275,6 +305,10 @@ public class ArticleActivity extends Activity {
             card.addView(Ui.space(this, 12));
         }
 
+        if (a.title != null && a.title.length() > 12) {
+            TextView barTitle = findViewById(HEADER_TITLE_ID);
+            if (barTitle != null) barTitle.setText(a.title);
+        }
         TextView head = Ui.text(this, a.title != null && a.title.length() > 0 ? a.title : (title == null ? "" : title),
                 17f, T.INK, T.W_BOLD);
         card.addView(head);
@@ -287,7 +321,7 @@ public class ArticleActivity extends Activity {
         src.setBackground(T.round(T.GOLD, 9, this));
         meta.addView(src);
         meta.addView(Ui.hspace(this, 8));
-        meta.addView(Ui.text(this, a.meta == null ? "" : a.meta.replace("T", " ").replace("Z", ""), 10f, T.INK_MUTE, T.W_REG));
+        meta.addView(Ui.text(this, prettyDate(a.meta), 10f, T.INK_MUTE, T.W_REG));
         card.addView(meta);
 
         View rule = new View(this);
