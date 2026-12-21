@@ -237,10 +237,10 @@ public class MatchActivity extends Activity {
     }
 
     private TextView actionChip(String label, Runnable r) {
-        TextView t = Ui.text(this, label, 11.5f, T.GOLD, T.W_MED);
+        TextView t = Ui.text(this, label, 11.5f, T.INK_DIM, T.W_MED);
         t.setGravity(Gravity.CENTER);
         t.setPadding(T.dp(this, 12), T.dp(this, 7), T.dp(this, 12), T.dp(this, 7));
-        t.setBackground(T.pressable(T.round(0x22F5C451, 14, this), 0x22FFFFFF));
+        t.setBackground(T.pressable(T.round(T.CARD, 14, this), 0x1A000000));
         t.setOnClickListener(v -> r.run());
         return t;
     }

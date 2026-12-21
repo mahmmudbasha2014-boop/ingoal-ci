@@ -166,12 +166,12 @@ public final class Ui {
         mark.setGravity(Gravity.CENTER);
         box.addView(mark);
         box.addView(space(c, 10));
-        TextView t = text(c, title, 15f, T.TEXT, T.W_BOLD);
+        TextView t = text(c, title, 15f, T.INK, T.W_BOLD);
         t.setGravity(Gravity.CENTER);
         box.addView(t);
         if (sub != null) {
             box.addView(space(c, 6));
-            TextView s = text(c, sub, 13f, T.TEXT_MUTE, T.W_REG);
+            TextView s = text(c, sub, 13f, T.INK_MUTE, T.W_REG);
             s.setGravity(Gravity.CENTER);
             box.addView(s);
         }
