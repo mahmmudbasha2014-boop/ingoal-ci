@@ -43,6 +43,9 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         Net.init(this);
+        if (getIntent() != null && getIntent().getBooleanExtra("bogus", false)) {
+            Net.hostOverride = "kora-offline-test.invalid";
+        }
         Crests.init(this);
         getWindow().setStatusBarColor(T.BG);
         getWindow().setNavigationBarColor(T.BG2);

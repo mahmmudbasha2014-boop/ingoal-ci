@@ -194,14 +194,37 @@ public final class Api {
             "https://webws.365scores.com/web/games/allscores/?appTypeId=5&langId=27&timezoneName=Africa/Cairo&sports=1&startDate=%s&endDate=%s&showOdds=false";
 
     /** Every match of one day: one bulk request, then per-competition, then ESPN. */
+    /** Which source failed and why, newest attempt last. Shown on the failure card. */
+    public static final java.util.List<String> MATCH_ERRORS = new java.util.ArrayList<>();
+    public static final java.util.List<String> NEWS_ERRORS = new java.util.ArrayList<>();
+
+    public static String shortReason(Exception e) {
+        if (e == null) return "مفيش بيانات";
+        String m = String.valueOf(e.getMessage());
+        if (e instanceof java.net.UnknownHostException) return "DNS";
+        if (e instanceof java.net.SocketTimeoutException) return "انتهت المدة";
+        if (e instanceof javax.net.ssl.SSLException) return "SSL";
+        if (e instanceof java.net.ConnectException) return "مفيش اتصال";
+        if (m.contains("HTTP 403")) return "403";
+        if (m.contains("HTTP 429")) return "429";
+        if (m.startsWith("HTTP ")) return m.replace("HTTP ", "").trim();
+        return e.getClass().getSimpleName();
+    }
+
+    private static void note(java.util.List<String> into, String source, Exception e) {
+        into.add(source + ": " + shortReason(e));
+    }
+
     public static List<Match> matches(int dayOffset, boolean force) throws Exception {
         String key = dayKey(dayOffset);
+        MATCH_ERRORS.clear();
         Exception first = null;
         try {
             List<Match> out = allScores(key, force);
             if (!out.isEmpty()) return out;
         } catch (Exception e) {
             first = e;
+            note(MATCH_ERRORS, "365scores", e);
             android.util.Log.w("Kora", "allscores failed: " + e);
         }
         try {
@@ -209,6 +232,7 @@ public final class Api {
             android.util.Log.i("Kora", "per-competition fallback: " + out.size());
             if (!out.isEmpty()) return out;
         } catch (Exception e) {
+            note(MATCH_ERRORS, "بطولة بطولة", e);
             android.util.Log.w("Kora", "per-competition failed: " + e);
         }
         try {
@@ -216,6 +240,7 @@ public final class Api {
             android.util.Log.i("Kora", "espn fallback: " + out.size());
             if (!out.isEmpty()) return out;
         } catch (Exception e) {
+            note(MATCH_ERRORS, "ESPN", e);
             android.util.Log.w("Kora", "espn failed: " + e);
         }
         if (first != null) throw first;
@@ -647,14 +672,19 @@ public final class Api {
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36";
 
     public static List<News> localNews(boolean force) throws Exception {
+        NEWS_ERRORS.clear();
         List<News> out = new ArrayList<>();
         List<News> fromYoum7 = new ArrayList<>();
         java.util.Map<String, String> desk = new HashMap<>();
         desk.put("User-Agent", DESKTOP_UA);
-        String youm7 = force ? Net.get(YOUM7, desk) : Net.cached(YOUM7, 4 * 60_000L);
-        if (youm7 == null) youm7 = Net.get(YOUM7, desk);
-        fromYoum7.addAll(parseRss(youm7, true));
-        android.util.Log.i("Kora", "youm7 bytes=" + (youm7 == null ? -1 : youm7.length()) + " items=" + fromYoum7.size());
+        try {
+            String youm7 = force ? Net.get(YOUM7, desk) : Net.cached(YOUM7, 4 * 60_000L);
+            if (youm7 == null) youm7 = Net.get(YOUM7, desk);
+            fromYoum7.addAll(parseRss(youm7, true));
+            android.util.Log.i("Kora", "youm7 bytes=" + (youm7 == null ? -1 : youm7.length()) + " items=" + fromYoum7.size());
+        } catch (Exception e) {
+            note(NEWS_ERRORS, "اليوم السابع", e);
+        }
         out.addAll(fromYoum7);
         for (String q : LOCAL_Q) {
             try {
@@ -663,10 +693,12 @@ public final class Api {
                 if (body == null) body = Net.get(u);
                 List<News> part = parseRss(body, true);
                 out.addAll(part);
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                note(NEWS_ERRORS, "Google News", e);
             }
         }
         List<News> merged = dedupe(out);
+        if (merged.isEmpty() && !NEWS_ERRORS.isEmpty()) throw new RuntimeException(NEWS_ERRORS.get(0));
         int withImg = 0;
         for (News n : merged) if (n.image != null && n.image.length() > 0) withImg++;
         android.util.Log.i("Kora", "news items=" + merged.size() + " withImage=" + withImg);
@@ -678,8 +710,14 @@ public final class Api {
 
     public static List<News> worldNews(boolean force) throws Exception {
         String u = gnewsUrl(WORLD_Q);
-        String body = force ? Net.get(u) : Net.cached(u, 4 * 60_000L);
-        if (body == null) body = Net.get(u);
+        String body;
+        try {
+            body = force ? Net.get(u) : Net.cached(u, 4 * 60_000L);
+            if (body == null) body = Net.get(u);
+        } catch (Exception e) {
+            NEWS_ERRORS.add("Google News: " + shortReason(e));
+            throw e;
+        }
         return dedupe(parseRss(body, false));
     }
 

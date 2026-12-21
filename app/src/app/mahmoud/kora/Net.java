@@ -147,8 +147,19 @@ public final class Net {
         }
     }
 
+    /** Set only by the offline test, so a bad host proves the failure card names the reason. */
+    public static String hostOverride = null;
+
     private static String once(String url, Map<String, String> headers) throws Exception {
-        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        String target = url;
+        if (hostOverride != null) {
+            try {
+                URL u = new URL(url);
+                target = new URL(u.getProtocol(), hostOverride, u.getPort(), u.getFile()).toString();
+            } catch (Exception ignored) {
+            }
+        }
+        HttpURLConnection c = (HttpURLConnection) new URL(target).openConnection();
         c.setConnectTimeout(8000);
         c.setReadTimeout(12000);
         c.setRequestProperty("User-Agent", UA);

@@ -101,24 +101,18 @@ shot 12_team 7 TeamActivity
 adb shell "am start -a android.intent.action.VIEW -d 'ingoal://open?to=article&url=https%3A%2F%2Fwww.youm7.com%2F&title=Today'" >/dev/null 2>&1
 shot 13_article 9 ArticleActivity
 
-# negative test: with the network cut, the app must show a reason and a retry, not a blank screen.
-# airplane mode alone does not always stop the emulator's radio, so the proxy is pointed at a dead port too.
-adb shell cmd connectivity airplane-mode enable >/dev/null 2>&1 || true
-adb shell svc wifi disable >/dev/null 2>&1 || true
-adb shell svc data disable >/dev/null 2>&1 || true
-adb shell settings put global http_proxy 127.0.0.1:9 >/dev/null 2>&1 || true
-sleep 5
+# negative test: the app is told to send every request to a host that does not exist, so the
+# failure card has to name the reason (DNS) and the source. This tests the app, not the emulator radio.
 adb shell pm clear $PKG >/dev/null 2>&1
-adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
-sleep 40
+adb shell am start -n $PKG/.MainActivity --ez bogus true >/dev/null 2>&1
+sleep 26
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
-if grep -q "مش قادر أجيب" /tmp/ui.xml 2>/dev/null; then echo "OFFLINE STATE OK"; else echo "OFFLINE STATE MISSING"; FAILED=$((FAILED+1)); fi
+if grep -q "مش قادر أجيب" /tmp/ui.xml 2>/dev/null && grep -q "DNS" /tmp/ui.xml 2>/dev/null; then
+  echo "OFFLINE STATE OK"
+else
+  echo "OFFLINE STATE MISSING"; FAILED=$((FAILED+1))
+fi
 adb exec-out screencap -p > "$SHOTS/90_offline.png"
-adb shell settings delete global http_proxy >/dev/null 2>&1 || true
-adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1 || true
-adb shell svc wifi enable >/dev/null 2>&1 || true
-adb shell svc data enable >/dev/null 2>&1 || true
-sleep 6
 
 # the diagnostics screen, so a real phone failure can be reported in one tap
 adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 3

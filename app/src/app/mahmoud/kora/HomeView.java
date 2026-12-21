@@ -168,6 +168,11 @@ public class HomeView {
         box.addView(Ui.text(c, "مش قادر أجيب ماتشات النهاردة", 14f, T.TEXT, T.W_BOLD));
         box.addView(Ui.space(c, 4));
         box.addView(Ui.text(c, reason(e), 11.5f, T.TEXT_MUTE, T.W_REG));
+        for (String line : Api.MATCH_ERRORS) {
+            TextView r = Ui.text(c, "· " + line, 10.5f, T.LOSS, T.W_REG);
+            r.setPadding(0, T.dp(c, 3), 0, 0);
+            box.addView(r);
+        }
         box.addView(Ui.space(c, 10));
         LinearLayout actions = Ui.row(c);
         TextView retry = Ui.text(c, "جرّب تاني", 12f, T.BG, T.W_BOLD);
@@ -198,6 +203,16 @@ public class HomeView {
         box.addView(Ui.text(c, "مش قادر أجيب الأخبار", 13.5f, T.TEXT, T.W_BOLD));
         box.addView(Ui.space(c, 4));
         box.addView(Ui.text(c, reason(e), 11.5f, T.TEXT_MUTE, T.W_REG));
+        for (String line : Api.NEWS_ERRORS) {
+            TextView r = Ui.text(c, "· " + line, 10.5f, T.LOSS, T.W_REG);
+            r.setPadding(0, T.dp(c, 3), 0, 0);
+            box.addView(r);
+        }
+        for (String line : Api.MATCH_ERRORS) {
+            TextView r = Ui.text(c, "· " + line, 10.5f, T.LOSS, T.W_REG);
+            r.setPadding(0, T.dp(c, 3), 0, 0);
+            box.addView(r);
+        }
         box.addView(Ui.space(c, 10));
         LinearLayout actions = Ui.row(c);
         TextView retry = Ui.text(c, "جرّب تاني", 12f, T.BG, T.W_BOLD);
