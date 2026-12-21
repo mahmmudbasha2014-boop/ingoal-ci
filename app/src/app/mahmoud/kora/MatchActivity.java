@@ -138,9 +138,13 @@ public class MatchActivity extends Activity {
         LinearLayout top = Ui.row(this);
         top.setGravity(Gravity.CENTER);
         top.addView(Ui.pill(this, m.compName, T.BG, T.GOLD));
-        if (m.round != null && m.round.length() > 0) {
+        // the feed sometimes sends the round as the literal word "الجولة", which says nothing next to the pill
+        String round = m.round == null ? "" : m.round.trim();
+        if (round.length() > 0
+                && !Api.foldName(round).equals(Api.foldName("الجولة"))
+                && !Api.foldName(round).equals(Api.foldName(m.compName))) {
             top.addView(Ui.hspace(this, 8));
-            top.addView(Ui.text(this, m.round, 11f, T.TEXT_DIM, T.W_REG));
+            top.addView(Ui.text(this, round, 11f, T.TEXT_DIM, T.W_REG));
         }
         head.addView(top);
         head.addView(Ui.space(this, 16));
