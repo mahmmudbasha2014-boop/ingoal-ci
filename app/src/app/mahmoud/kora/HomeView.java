@@ -385,10 +385,10 @@ public class HomeView {
         sliderHolder.removeAllViews();
         List<Api.News> top = new ArrayList<>();
         for (Api.News n : items) {
-            top.add(n);
+            if (n.image != null && n.image.startsWith("http")) top.add(n);
             if (top.size() == 5) break;
         }
-        if (top.isEmpty()) return;
+        if (top.size() < 3) return;
         sliderHolder.addView(Ui.sectionHeader(c, "أهم الأخبار", null));
         HorizontalScrollView h = Ui.hscroll(c);
         h.setPadding(0, 0, 0, 0);
@@ -448,8 +448,11 @@ public class HomeView {
         newsHolder.addView(Ui.sectionHeader(c, "آخر أخبار الكورة", "كل الأخبار"));
         LinearLayout list = Ui.col(c);
         list.setPadding(T.dp(c, 16), 0, T.dp(c, 16), 0);
+        List<Api.News> ordered = new ArrayList<>();
+        for (Api.News n : items) if (n.image != null && n.image.startsWith("http")) ordered.add(n);
+        for (Api.News n : items) if (n.image == null || !n.image.startsWith("http")) ordered.add(n);
         int shown = 0;
-        for (final Api.News n : items) {
+        for (final Api.News n : ordered) {
             if (shown >= 14) break;
             list.addView(newsRow(c, n));
             list.addView(Ui.space(c, 10));
@@ -486,16 +489,21 @@ public class HomeView {
         tlp.setMarginStart(T.dp(c, 10));
         row.addView(text, tlp);
 
-        FrameLayout thumb = new FrameLayout(c);
-        GradientDrawable ph = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{T.SURFACE3, T.SURFACE2});
-        ph.setCornerRadius(T.dpf(c, T.R_SM));
-        thumb.setBackground(ph);
-        thumb.setClipToOutline(true);
-        ImageView iv = new ImageView(c);
-        iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        thumb.addView(iv, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        fillImage(iv, n, T.R_SM);
-        row.addView(thumb, new LinearLayout.LayoutParams(T.dp(c, 84), T.dp(c, 66)));
+        boolean hasPicture = n.image != null && n.image.startsWith("http");
+        if (hasPicture) {
+            FrameLayout thumb = new FrameLayout(c);
+            GradientDrawable ph = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{T.SURFACE3, T.SURFACE2});
+            ph.setCornerRadius(T.dpf(c, T.R_SM));
+            thumb.setBackground(ph);
+            thumb.setClipToOutline(true);
+            ImageView iv = new ImageView(c);
+            iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            thumb.addView(iv, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            fillImage(iv, n, T.R_SM);
+            row.addView(thumb, new LinearLayout.LayoutParams(T.dp(c, 84), T.dp(c, 66)));
+        } else {
+            row.addView(sourceBlock(c, n.source), new LinearLayout.LayoutParams(T.dp(c, 84), T.dp(c, 66)));
+        }
         return row;
     }
 
@@ -509,6 +517,26 @@ public class HomeView {
             final String u = Api.ogImage(n.link);
             if (u != null) Bg.ui(() -> Crests.loadInto(iv, u, radius));
         });
+    }
+
+    /** No picture from the source: a designed source block, so the row reads as a choice, not a hole. */
+    private View sourceBlock(Context c, String source) {
+        int[][] palettes = {
+                {0xFF2B1846, 0xFF3E2062}, {0xFF1D2747, 0xFF27406B}, {0xFF3A1B33, 0xFF50224A}, {0xFF2A2418, 0xFF463A1F}};
+        int idx = Math.abs((source == null ? "" : source).hashCode()) % palettes.length;
+        FrameLayout box = new FrameLayout(c);
+        GradientDrawable g = T.gradient(palettes[idx][0], palettes[idx][1], T.R_SM, c);
+        g.setStroke(T.dp(c, 1), T.withAlpha(T.GOLD, 0.22f));
+        box.setBackground(g);
+        TextView t = Ui.text(c, source == null || source.length() == 0 ? "أخبار" : source, 9.5f, T.GOLD, T.W_BOLD);
+        t.setGravity(Gravity.CENTER);
+        t.setMaxLines(2);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.gravity = Gravity.CENTER;
+        lp.setMargins(T.dp(c, 6), 0, T.dp(c, 6), 0);
+        box.addView(t, lp);
+        return box;
     }
 
     private void openArticle(Api.News n) {
