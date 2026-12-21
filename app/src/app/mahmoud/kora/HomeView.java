@@ -574,41 +574,38 @@ public class HomeView {
     private View newsRow(Context c, final Api.News n) {
         LinearLayout row = Ui.row(c);
         row.setPadding(T.dp(c, 10), T.dp(c, 10), T.dp(c, 10), T.dp(c, 10));
-        row.setBackground(T.pressable(T.round(T.SURFACE, T.R_MD, T.STROKE, 1, c), 0x22FFFFFF));
+        row.setBackground(T.pressable(T.round(T.CARD, 20, c), 0x1A000000));
+        row.setElevation(T.dpf(c, 1.2f));
         row.setOnClickListener(v -> openArticle(n));
-        Ui.press(row);
-
-        LinearLayout text = Ui.col(c);
-        TextView title = Ui.text(c, n.title, 13.5f, T.TEXT, T.W_MED);
-        title.setMaxLines(2);
-        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        text.addView(title);
-        text.addView(Ui.space(c, 6));
-        LinearLayout meta = Ui.row(c);
-        meta.addView(Ui.pill(c, n.local ? "مصري" : "عالمي", n.local ? T.GOLD : T.TEXT_DIM, n.local ? 0x22F5C451 : 0x1AFFFFFF));
-        meta.addView(Ui.hspace(c, 6));
-        String ago = Ui2.ago(n.time);
-        meta.addView(Ui.text(c, "الآن".equals(ago) ? n.source : n.source + " · " + ago, 10.5f, T.TEXT_MUTE, T.W_REG));
-        text.addView(meta);
-        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        tlp.setMarginStart(T.dp(c, 10));
-        row.addView(text, tlp);
 
         boolean hasPicture = n.image != null && n.image.startsWith("http");
         if (hasPicture) {
             FrameLayout thumb = new FrameLayout(c);
-            GradientDrawable ph = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{T.SURFACE3, T.SURFACE2});
-            ph.setCornerRadius(T.dpf(c, T.R_SM));
+            GradientDrawable ph = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{T.CARD_SOFT, 0xFFE7E7EA});
+            ph.setCornerRadius(T.dpf(c, 14));
             thumb.setBackground(ph);
             thumb.setClipToOutline(true);
             ImageView iv = new ImageView(c);
             iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
             thumb.addView(iv, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            fillImage(iv, n, T.R_SM);
-            row.addView(thumb, new LinearLayout.LayoutParams(T.dp(c, 84), T.dp(c, 66)));
+            fillImage(iv, n, 14);
+            row.addView(thumb, new LinearLayout.LayoutParams(T.dp(c, 104), T.dp(c, 78)));
         } else {
-            row.addView(sourceBlock(c, n.source), new LinearLayout.LayoutParams(T.dp(c, 84), T.dp(c, 66)));
+            row.addView(sourceBlock(c, n.source), new LinearLayout.LayoutParams(T.dp(c, 104), T.dp(c, 78)));
         }
+
+        LinearLayout text = Ui.col(c);
+        TextView title = Ui.text(c, n.title, 13f, T.INK, T.W_BOLD);
+        title.setMaxLines(3);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        text.addView(title);
+        text.addView(Ui.space(c, 6));
+        String ago = Ui2.ago(n.time);
+        String meta = n.source + (n.local ? " · مصري" : "") + ("الآن".equals(ago) ? "" : " · " + ago);
+        text.addView(Ui.text(c, meta, 10.5f, T.INK_DIM, T.W_REG));
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        tlp.setMarginStart(T.dp(c, 10));
+        row.addView(text, tlp);
         return row;
     }
 
