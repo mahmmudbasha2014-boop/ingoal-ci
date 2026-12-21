@@ -11,7 +11,16 @@ adb shell settings put global transition_animation_scale 0 || true
 adb install -r "$ROOT/build/ingoal-ci.apk" || exit 1
 adb logcat -c || true
 
-shot() { sleep "${2:-3}"; adb exec-out screencap -p > "$SHOTS/$1.png"; echo "shot $1"; }
+FAILED=0
+expect_app() {
+  local resumed
+  resumed=$(adb shell dumpsys activity activities | grep -m1 mResumedActivity)
+  if ! echo "$resumed" | grep -q "$PKG"; then
+    echo "NOT THE APP on screen: $resumed"
+    FAILED=$((FAILED+1))
+  fi
+}
+shot() { sleep "${2:-3}"; expect_app; adb exec-out screencap -p > "$SHOTS/$1.png"; echo "shot $1"; }
 
 tap_text() {
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
@@ -62,7 +71,7 @@ adb shell am start -S -n $PKG/.MainActivity --ei tab 1 >/dev/null 2>&1
 shot 03_matches 9
 
 if [ -n "$GID" ]; then
-  adb shell am start -S -W -n $PKG/.MatchActivity --el gameId "$GID" 2>&1 | tail -3
+  adb shell am start -W -a android.intent.action.VIEW -d "ingoal://open?to=match&id=$GID" 2>&1 | tail -2
   shot 04_match 9
   tap_text "الأرقام" && shot 05_match_stats 4
   tap_text "المعلومات" && shot 06_match_info 3
@@ -79,19 +88,19 @@ shot 09_transfers 8
 adb shell am start -S -n $PKG/.MainActivity --ei tab 4 >/dev/null 2>&1
 shot 10_myteam 6
 
-adb shell am start -S -n $PKG/.SearchActivity >/dev/null 2>&1
+adb shell am start -a android.intent.action.VIEW -d "ingoal://open?to=search"  >/dev/null 2>&1
 shot 11_search 4
 
-adb shell am start -S -n $PKG/.TeamActivity --es name "الأهلي" --es slug "al-ahly" --es color "#C8102E" >/dev/null 2>&1
+adb shell am start -a android.intent.action.VIEW -d "ingoal://open?to=team&name=%D8%A7%D9%84%D8%A3%D9%87%D9%84%D9%8A&slug=al-ahly&color=%23C8102E" >/dev/null 2>&1
 shot 12_team 7
 
-adb shell am start -S -n $PKG/.ArticleActivity --es url "https://www.youm7.com/" --es title "اليوم السابع" --es source "اليوم السابع" >/dev/null 2>&1
+adb shell am start -a android.intent.action.VIEW -d "ingoal://open?to=article&url=https%3A%2F%2Fwww.youm7.com%2F&title=Today" >/dev/null 2>&1
 shot 13_article 9
 
 adb shell dumpsys activity activities | grep -i "mResumedActivity" > "$SHOTS/resumed.txt" || true
 adb logcat -d > "$SHOTS/logcat.txt" || true
 CRASH=$(grep -c "FATAL EXCEPTION" "$SHOTS/logcat.txt" || true)
-echo "CRASHES=$CRASH"
+echo "CRASHES=$CRASH SCREEN_FAILURES=$FAILED"
 grep -A 12 "FATAL EXCEPTION" "$SHOTS/logcat.txt" | head -40 || true
 ls -l "$SHOTS"
-if [ "$CRASH" != "0" ]; then exit 1; fi
+if [ "$CRASH" != "0" ] || [ "$FAILED" != "0" ]; then exit 1; fi

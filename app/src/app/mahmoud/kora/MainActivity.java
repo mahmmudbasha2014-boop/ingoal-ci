@@ -58,6 +58,7 @@ public class MainActivity extends Activity {
         setContentView(shell);
         select(getIntent().getIntExtra("tab", TAB_HOME), false);
         if (Store.alerts(this)) Alerts.schedule(this);
+        handleDeepLink(getIntent());
     }
 
     private View build() {
@@ -289,6 +290,36 @@ public class MainActivity extends Activity {
 
     public void setLastSync() {
         if (lastSync != null) lastSync.setText(Store.lastSyncText(this));
+    }
+
+    /** ingoal://open?to=match&id=… · ?to=team&name=… · ?to=search · ?to=article&url=… */
+    private void handleDeepLink(Intent intent) {
+        if (intent == null || intent.getData() == null) return;
+        android.net.Uri u = intent.getData();
+        String to = u.getQueryParameter("to");
+        if (to == null) return;
+        if ("match".equals(to)) {
+            try {
+                openMatch(Long.parseLong(u.getQueryParameter("id")));
+            } catch (Exception ignored) {
+            }
+        } else if ("team".equals(to)) {
+            openTeam(u.getQueryParameter("name"), u.getQueryParameter("slug"), u.getQueryParameter("color"));
+        } else if ("search".equals(to)) {
+            startActivity(new Intent(this, SearchActivity.class));
+        } else if ("article".equals(to)) {
+            Intent a = new Intent(this, ArticleActivity.class);
+            a.putExtra("url", u.getQueryParameter("url"));
+            a.putExtra("title", u.getQueryParameter("title"));
+            a.putExtra("source", u.getQueryParameter("source"));
+            startActivity(a);
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        handleDeepLink(intent);
     }
 
     @Override
