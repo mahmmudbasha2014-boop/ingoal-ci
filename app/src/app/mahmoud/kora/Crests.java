@@ -96,9 +96,12 @@ public final class Crests {
     public static String initials(String name) {
         if (name == null) return "?";
         String clean = name.replaceAll("[\\p{Punct}]", " ").trim();
+        if (clean.length() == 0) return "?";
         if (clean.startsWith("ال") && clean.length() > 4) clean = clean.substring(2);
+        if (clean.length() == 0) return "?";
         String[] parts = clean.split("\\s+");
         StringBuilder sb = new StringBuilder();
+        if (parts.length == 0 || parts[0].length() == 0) return "?";
         if (parts.length == 1) {
             String w = parts[0];
             sb.append(w.charAt(0));

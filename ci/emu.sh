@@ -73,6 +73,7 @@ shot 03_matches 9
 if [ -n "$GID" ]; then
   adb shell am start -W -a android.intent.action.VIEW -d "ingoal://open?to=match&id=$GID" 2>&1 | tail -2
   shot 04_match 9
+  adb shell input swipe 540 1200 540 700 300; sleep 1
   tap_text "الأرقام" && shot 05_match_stats 4
   tap_text "المعلومات" && shot 06_match_info 3
   tap_text "التشكيل" && shot 06b_lineups 4

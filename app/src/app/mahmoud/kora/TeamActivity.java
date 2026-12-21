@@ -28,7 +28,10 @@ public class TeamActivity extends Activity {
         name = getIntent().getStringExtra("name");
         slug = getIntent().getStringExtra("slug");
         color = getIntent().getStringExtra("color");
-        if (name == null) name = "";
+        if (name == null || name.trim().length() == 0) {
+            finish();
+            return;
+        }
         if (slug == null) slug = "";
         if (color == null) color = "#6B3FA0";
         getWindow().setStatusBarColor(T.BG);
