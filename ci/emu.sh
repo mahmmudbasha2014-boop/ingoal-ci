@@ -68,6 +68,9 @@ adb shell input swipe 540 1400 540 600 300
 shot 02_home_scrolled 4 MainActivity
 
 adb shell am start -S -n $PKG/.MainActivity --ei tab 1 >/dev/null 2>&1
+adb shell "am start -a android.intent.action.VIEW -d 'ingoal://open?to=menu'" >/dev/null 2>&1
+shot 01b_drawer 3 MainActivity
+adb shell input keyevent 4 >/dev/null 2>&1; sleep 1
 shot 03_matches 9 MainActivity
 
 if [ -n "$GID" ]; then

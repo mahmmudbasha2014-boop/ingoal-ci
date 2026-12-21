@@ -31,16 +31,27 @@ public final class T {
     public static final int LOSS = 0xFFFF5C6C;
     public static final int PURPLE = 0xFF6B3FA0;
 
+    // FilGoal-shaped surfaces: white cards on the dark wash, ink text inside them.
+    public static final int CARD = 0xFFFFFFFF;
+    public static final int INK = 0xFF2E2F31;
+    public static final int INK_DIM = 0xFF525252;
+    public static final int INK_MUTE = 0xFF8C8D8E;
+    public static final int CARD_SOFT = 0xFFF5F5F7;
+    public static final int RED = 0xFFE8494A;
+    public static final int HEADER = 0xFF2A1745;
+    public static final int LEAGUE_LABEL = 0xFF7C6E96;
+    public static final int R_CARD = 22;
+
     // ---- type ---------------------------------------------------------------
     private static Typeface regular, medium, bold, black;
 
     public static Typeface font(Context c, int weight) {
         if (regular == null) {
             try {
-                regular = Typeface.createFromAsset(c.getAssets(), "Tajawal-Regular.ttf");
-                medium = Typeface.createFromAsset(c.getAssets(), "Tajawal-Medium.ttf");
-                bold = Typeface.createFromAsset(c.getAssets(), "Tajawal-Bold.ttf");
-                black = Typeface.createFromAsset(c.getAssets(), "Tajawal-ExtraBold.ttf");
+                regular = Typeface.createFromAsset(c.getAssets(), "Almarai-Regular.ttf");
+                medium = Typeface.createFromAsset(c.getAssets(), "Almarai-Regular.ttf");
+                bold = Typeface.createFromAsset(c.getAssets(), "Almarai-Bold.ttf");
+                black = Typeface.createFromAsset(c.getAssets(), "Almarai-Bold.ttf");
             } catch (Exception e) {
                 regular = Typeface.DEFAULT;
                 medium = Typeface.DEFAULT_BOLD;

@@ -22,12 +22,9 @@ public class MainActivity extends Activity {
     public static final int TAB_HOME = 0, TAB_MATCHES = 1, TAB_TABLE = 2, TAB_TRANSFERS = 3, TAB_TEAM = 4;
 
     private FrameLayout content;
-    private LinearLayout nav;
-    private View[] navItems = new View[5];
-    private View[] navIcons = new View[5];
-    private TextView[] navLabels = new TextView[5];
+    private FrameLayout drawerWrap;
+    private View drawerPanel;
     private TextView lastSync;
-    private View indicator;
     private View toast;
 
     private HomeView home;
@@ -37,7 +34,6 @@ public class MainActivity extends Activity {
     private MyTeamView myTeam;
 
     private int tab = TAB_HOME;
-    private int indicatorWidth;
 
     private static final String[] LABELS = {"الرئيسية", "المباريات", "الترتيب", "الانتقالات", "فريقي"};
     private static final int[] ICONS = {R.drawable.ic_home, R.drawable.ic_matches, R.drawable.ic_table,
@@ -80,9 +76,8 @@ public class MainActivity extends Activity {
         content.setLayoutParams(clp);
         root.addView(content);
 
-        root.addView(bottomNav(), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, T.dp(this, 64)));
-
         outer.addView(root, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        outer.addView(buildDrawer(), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         return outer;
     }
 
@@ -91,31 +86,37 @@ public class MainActivity extends Activity {
         bar.setPadding(0, Ui.statusBarHeight(this) + T.dp(this, 6), 0, T.dp(this, 4));
 
         LinearLayout line = Ui.row(this);
-        line.setPadding(T.dp(this, 18), 0, T.dp(this, 14), 0);
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        line.setPadding(T.dp(this, 10), 0, T.dp(this, 10), 0);
 
-        LinearLayout mark = Ui.col(this);
-        SpannableString word = new SpannableString("IN GOAL");
-        word.setSpan(new ForegroundColorSpan(T.GOLD), 3, 7, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        TextView logo = Ui.text(this, "", 21f, T.TEXT, T.W_BLACK);
-        logo.setText(word);
-        logo.setLetterSpacing(0.06f);
-        mark.addView(logo);
-        TextView sub = Ui.text(this, "أخبار الكورة · مصر والعالم", 11f, T.TEXT_MUTE, T.W_MED);
-        mark.addView(sub);
-        line.addView(mark);
-
+        final FrameLayout menu = Ui.iconButton(this, R.drawable.ic_menu, 40, this::openDrawer);
+        line.addView(menu);
         line.addView(Ui.flex(this));
 
-        FrameLayout search = Ui.iconButton(this, R.drawable.ic_search, 38, () ->
-                startActivity(new Intent(this, SearchActivity.class)));
-        line.addView(search);
-        line.addView(Ui.hspace(this, 8));
-        final FrameLayout refresh = Ui.iconButton(this, R.drawable.ic_refresh, 38, null);
+        LinearLayout mark = Ui.col(this);
+        mark.setGravity(Gravity.CENTER);
+        SpannableString word = new SpannableString("IN GOAL");
+        word.setSpan(new ForegroundColorSpan(T.GOLD), 3, 7, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        TextView logo = Ui.text(this, "", 20f, T.TEXT, T.W_BLACK);
+        logo.setText(word);
+        logo.setLetterSpacing(0.06f);
+        logo.setGravity(Gravity.CENTER);
+        mark.addView(logo);
+        TextView sub = Ui.text(this, "أخبار الكورة · مصر والعالم", 10f, T.TEXT_MUTE, T.W_REG);
+        sub.setGravity(Gravity.CENTER);
+        mark.addView(sub);
+        line.addView(mark);
+        line.addView(Ui.flex(this));
+
+        final FrameLayout refresh = Ui.iconButton(this, R.drawable.ic_refresh, 40, null);
         refresh.setOnClickListener(v -> {
             v.animate().rotationBy(360f).setDuration(600).start();
             refreshAll(true);
         });
         line.addView(refresh);
+        line.addView(Ui.hspace(this, 4));
+        line.addView(Ui.iconButton(this, R.drawable.ic_search, 40, () ->
+                startActivity(new Intent(this, SearchActivity.class))));
         bar.addView(line);
 
         LinearLayout meta = Ui.row(this);
@@ -132,57 +133,113 @@ public class MainActivity extends Activity {
         return bar;
     }
 
-    private View bottomNav() {
-        FrameLayout wrap = new FrameLayout(this);
-        wrap.setBackgroundColor(T.BG2);
+    private View buildDrawer() {
+        drawerWrap = new FrameLayout(this);
+        drawerWrap.setVisibility(View.GONE);
 
-        View hair = new View(this);
-        hair.setBackgroundColor(T.STROKE);
-        wrap.addView(hair, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, T.dp(this, 0.7f))));
+        View scrim = new View(this);
+        scrim.setBackgroundColor(0xE6000000);
+        scrim.setOnClickListener(v -> closeDrawer());
+        drawerWrap.addView(scrim, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        nav = Ui.row(this);
-        nav.setPadding(T.dp(this, 6), 0, T.dp(this, 6), 0);
-        for (int i = 0; i < 5; i++) {
-            final int idx = i;
-            LinearLayout item = Ui.col(this);
-            item.setGravity(Gravity.CENTER);
-            item.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
-            ImageView icon = Ui.icon(this, ICONS[i], T.TEXT_MUTE, 22, 0);
-            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(T.dp(this, 22), T.dp(this, 22));
-            item.addView(icon, ilp);
-            item.addView(Ui.space(this, 3));
-            TextView label = Ui.text(this, LABELS[i], 10.5f, T.TEXT_MUTE, T.W_MED);
-            item.addView(label);
-            item.setOnClickListener(v -> select(idx, true));
-            nav.addView(item);
-            navItems[i] = item;
-            navIcons[i] = icon;
-            navLabels[i] = label;
+        final LinearLayout panel = Ui.col(this);
+        panel.setBackgroundColor(0xFF17101F);
+        panel.setPadding(0, 0, 0, T.dp(this, 16));
+        FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        plp.gravity = Gravity.RIGHT;
+        drawerWrap.addView(panel, plp);
+        drawerPanel = panel;
+
+        LinearLayout head = Ui.row(this);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.setPadding(T.dp(this, 14), Ui.statusBarHeight(this) + T.dp(this, 10), T.dp(this, 14), T.dp(this, 10));
+        head.addView(Ui.iconButton(this, R.drawable.ic_close, 38, this::closeDrawer));
+        head.addView(Ui.flex(this));
+        TextView logo = Ui.text(this, "IN GOAL", 18f, T.TEXT, T.W_BLACK);
+        logo.setLetterSpacing(0.06f);
+        head.addView(logo);
+        panel.addView(head);
+
+        panel.addView(drawerLabel("اكتشف الجديد"));
+        LinearLayout quick = Ui.row(this);
+        quick.setPadding(T.dp(this, 12), 0, T.dp(this, 12), T.dp(this, 6));
+        quick.setGravity(Gravity.CENTER_VERTICAL);
+        int[] qIcons = {R.drawable.ic_search, R.drawable.ic_table, R.drawable.ic_transfer, R.drawable.ic_star, R.drawable.ic_info};
+        String[] qLabels = {"بحث", "الترتيب", "الانتقالات", "فريقي", "تشخيص"};
+        Runnable[] qActions = {
+                () -> startActivity(new Intent(this, SearchActivity.class)),
+                () -> select(TAB_TABLE, true),
+                () -> select(TAB_TRANSFERS, true),
+                () -> select(TAB_TEAM, true),
+                () -> startActivity(new Intent(this, DiagnosticsActivity.class))};
+        for (int i = 0; i < qIcons.length; i++) {
+            final Runnable run = qActions[i];
+            LinearLayout tile = Ui.col(this);
+            tile.setGravity(Gravity.CENTER);
+            tile.setBackground(T.round(0xFF221830, 14, this));
+            ImageView ic = Ui.icon(this, qIcons[i], T.GOLD, 20, 0);
+            tile.addView(ic, new LinearLayout.LayoutParams(T.dp(this, 20), T.dp(this, 20)));
+            tile.addView(Ui.space(this, 5));
+            tile.addView(Ui.text(this, qLabels[i], 9.5f, T.TEXT_DIM, T.W_REG));
+            tile.setOnClickListener(v -> run.run());
+            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, T.dp(this, 62), 1f);
+            tlp.setMargins(T.dp(this, 3), 0, T.dp(this, 3), 0);
+            quick.addView(tile, tlp);
         }
-        FrameLayout.LayoutParams nlp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-        nlp.topMargin = T.dp(this, 1);
-        wrap.addView(nav, nlp);
+        panel.addView(quick);
 
-        indicator = new View(this);
-        indicator.setBackground(T.round(T.GOLD, 2, this));
-        FrameLayout.LayoutParams ilp = new FrameLayout.LayoutParams(T.dp(this, 26), T.dp(this, 3));
-        ilp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        wrap.addView(indicator, ilp);
-        wrap.post(() -> {
-            indicatorWidth = wrap.getWidth() / 5;
-            moveIndicator(tab, false);
+        panel.addView(drawerLabel("محتوى إخباري"));
+        int[] icons = {R.drawable.ic_home, R.drawable.ic_matches, R.drawable.ic_table,
+                R.drawable.ic_transfer, R.drawable.ic_star, R.drawable.ic_search};
+        String[] labels = {"الرئيسية", "المباريات", "الترتيب", "الانتقالات", "فريقي", "بحث"};
+        for (int i = 0; i < labels.length; i++) {
+            final int idx = i;
+            final boolean isTab = i < 5;
+            LinearLayout row = Ui.row(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(T.dp(this, 18), T.dp(this, 12), T.dp(this, 18), T.dp(this, 12));
+            row.addView(Ui.icon(this, icons[i], T.TEXT_DIM, 18, 0), new LinearLayout.LayoutParams(T.dp(this, 18), T.dp(this, 18)));
+            row.addView(Ui.hspace(this, 12));
+            row.addView(Ui.text(this, labels[i], 13f, T.TEXT, T.W_REG));
+            row.addView(Ui.flex(this));
+            row.setOnClickListener(v -> {
+                closeDrawer();
+                if (isTab) select(idx, true);
+                else startActivity(new Intent(this, SearchActivity.class));
+            });
+            panel.addView(row);
+            View hair = new View(this);
+            hair.setBackgroundColor(0xFF241A33);
+            panel.addView(hair, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, T.dp(this, 0.6f))));
+        }
+
+        panel.addView(Ui.flex(this));
+        panel.post(() -> {
+            panel.getLayoutParams().width = Math.min(T.dp(this, 300), (int) (getResources().getDisplayMetrics().widthPixels * 0.86f));
+            panel.requestLayout();
         });
-        return wrap;
+        return drawerWrap;
     }
 
-    private void moveIndicator(int index, boolean animate) {
-        if (indicator == null || nav == null || nav.getWidth() == 0) return;
-        float itemW = nav.getWidth() / 5f;
-        float x = itemW * index + (itemW - T.dp(this, 26)) / 2f;
-        // RTL: index 0 sits at the right edge
-        x = nav.getWidth() - x - T.dp(this, 26);
-        if (animate) indicator.animate().translationX(x).setDuration(220).start();
-        else indicator.setTranslationX(x);
+    private View drawerLabel(String text) {
+        TextView t = Ui.text(this, text, 11f, T.TEXT_MUTE, T.W_REG);
+        t.setPadding(T.dp(this, 18), T.dp(this, 14), T.dp(this, 18), T.dp(this, 8));
+        return t;
+    }
+
+    public void openDrawer() {
+        if (drawerWrap == null || drawerPanel == null) return;
+        drawerWrap.setVisibility(View.VISIBLE);
+        drawerPanel.post(() -> {
+            drawerPanel.setTranslationX(drawerPanel.getWidth());
+            drawerPanel.animate().translationX(0f).setDuration(220).start();
+        });
+    }
+
+    public void closeDrawer() {
+        if (drawerWrap == null || drawerPanel == null) return;
+        drawerPanel.animate().translationX(drawerPanel.getWidth()).setDuration(180)
+                .withEndAction(() -> drawerWrap.setVisibility(View.GONE)).start();
     }
 
     public void select(int index, boolean animate) {
@@ -216,13 +273,6 @@ public class MainActivity extends Activity {
             v.setTranslationY(T.dpf(this, 10));
             v.animate().alpha(1f).translationY(0f).setDuration(200).start();
         }
-        for (int i = 0; i < 5; i++) {
-            boolean on = i == index;
-            ((ImageView) navIcons[i]).setColorFilter(on ? T.GOLD : T.TEXT_MUTE);
-            navLabels[i].setTextColor(on ? T.GOLD : T.TEXT_MUTE);
-            navLabels[i].setTypeface(T.font(this, on ? T.W_BOLD : T.W_MED));
-        }
-        moveIndicator(index, animate);
         refreshSection(index, false);
     }
 
@@ -305,6 +355,8 @@ public class MainActivity extends Activity {
             }
         } else if ("team".equals(to)) {
             openTeam(u.getQueryParameter("name"), u.getQueryParameter("slug"), u.getQueryParameter("color"));
+        } else if ("menu".equals(to)) {
+            openDrawer();
         } else if ("diag".equals(to)) {
             startActivity(new Intent(this, DiagnosticsActivity.class));
         } else if ("search".equals(to)) {
