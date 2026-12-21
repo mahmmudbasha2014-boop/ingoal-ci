@@ -57,6 +57,7 @@ public class MainActivity extends Activity {
         shell.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         setContentView(shell);
         select(getIntent().getIntExtra("tab", TAB_HOME), false);
+        if (Store.alerts(this)) Alerts.schedule(this);
     }
 
     private View build() {

@@ -106,7 +106,13 @@ public class MyTeamView {
         toggle.setBackground(on ? T.pressable(T.round(0x1AFFFFFF, 14, c), 0x22FFFFFF) : T.pressableGradient(T.GOLD, T.GOLD_DEEP, 14, c));
         toggle.setOnClickListener(v -> {
             Store.setAlerts(act, !Store.alerts(act));
-            if (Store.alerts(act)) Alerts.schedule(act);
+            if (Store.alerts(act)) {
+                Alerts.schedule(act);
+                if (android.os.Build.VERSION.SDK_INT >= 33
+                        && act.checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    act.requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 71);
+                }
+            }
             render();
         });
         alerts.addView(toggle);
@@ -129,6 +135,16 @@ public class MyTeamView {
         vids.addView(Ui.icon(c, R.drawable.ic_chevron, T.TEXT_MUTE, 18, 0));
         vids.setOnClickListener(v -> act.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/@KoraBulletin"))));
         body.addView(vids);
+
+        LinearLayout about = Ui.col(c);
+        about.setGravity(Gravity.CENTER);
+        about.setPadding(T.dp(c, 16), T.dp(c, 18), T.dp(c, 16), 0);
+        about.addView(Ui.text(c, "IN GOAL · نسخة 2.0 (30)", 11.5f, T.TEXT_DIM, T.W_MED));
+        TextView src = Ui.text(c, "البيانات: 365scores · اليوم السابع · Google News", 10.5f, T.TEXT_MUTE, T.W_REG);
+        src.setGravity(Gravity.CENTER);
+        about.addView(Ui.space(c, 4));
+        about.addView(src);
+        body.addView(about);
 
         body.addView(Ui.space(c, 24));
         Ui.enterAll(body, 35);
