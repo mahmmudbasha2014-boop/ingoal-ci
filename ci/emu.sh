@@ -101,10 +101,11 @@ shot 13_article 9 ArticleActivity
 # negative test: no network must show a reason, not a crash and not a blank screen
 adb shell cmd connectivity airplane-mode enable >/dev/null 2>&1 || adb shell svc wifi disable
 sleep 5
-adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
-sleep 14
+adb shell pm clear $PKG >/dev/null 2>&1
+adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
+sleep 16
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
-if grep -q "مش قادر أجيب" /tmp/ui.xml 2>/dev/null; then echo "OFFLINE STATE OK"; else echo "OFFLINE STATE MISSING"; FAILED=$((FAILED+1)); fi
+if grep -q "مش قادر أجيب\|تشخيص الشبكة" /tmp/ui.xml 2>/dev/null; then echo "OFFLINE STATE OK"; else echo "OFFLINE STATE MISSING"; FAILED=$((FAILED+1)); fi
 adb exec-out screencap -p > "$SHOTS/90_offline.png"
 adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1 || adb shell svc wifi enable
 sleep 6

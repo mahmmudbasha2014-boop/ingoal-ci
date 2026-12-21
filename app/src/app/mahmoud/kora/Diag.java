@@ -21,6 +21,7 @@ public final class Diag {
         public boolean ok;
         public long ms;
         public String detail = "";
+        boolean viaApp;
 
         Probe(String label, String url) {
             this.label = label;
@@ -35,7 +36,9 @@ public final class Diag {
                 "https://webws.365scores.com/web/games/allscores/?appTypeId=5&langId=27&timezoneName=Africa/Cairo&sports=1&startDate=" + d + "&endDate=" + d + "&showOdds=false"));
         list.add(new Probe("365scores (الترتيب)",
                 "https://webws.365scores.com/web/standings/?appTypeId=5&langId=27&competitions=552"));
-        list.add(new Probe("اليوم السابع (أخبار)", "https://www.youm7.com/rss/SectionRss?SectionID=298"));
+        Probe youm7 = new Probe("اليوم السابع (أخبار)", "https://www.youm7.com/rss/SectionRss?SectionID=298");
+        youm7.viaApp = true;
+        list.add(youm7);
         list.add(new Probe("Google News (أخبار)", "https://news.google.com/rss/search?q=%D9%83%D8%B1%D8%A9&hl=ar&gl=EG&ceid=EG:ar"));
         list.add(new Probe("ESPN (احتياطي)", "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard"));
         list.add(new Probe("صور اليوم السابع", "https://img.youm7.com/large/20261218071508158_77.jpg"));
@@ -46,6 +49,22 @@ public final class Diag {
     public static void run(List<Probe> probes) {
         for (Probe p : probes) {
             long t0 = System.currentTimeMillis();
+            if (p.viaApp) {
+                try {
+                    java.util.Map<String, String> h = new java.util.HashMap<>();
+                    h.put("User-Agent", Api.DESKTOP_UA);
+                    String body = Net.get(p.url, h);
+                    p.ms = System.currentTimeMillis() - t0;
+                    p.ok = body != null && body.length() > 0;
+                    p.result = p.ok ? "HTTP 200 · " + body.length() + " حرف" : "رد فاضي";
+                } catch (Exception e) {
+                    p.ms = System.currentTimeMillis() - t0;
+                    p.ok = false;
+                    p.result = e.getClass().getSimpleName();
+                    p.detail = String.valueOf(e.getMessage());
+                }
+                continue;
+            }
             HttpURLConnection c = null;
             try {
                 c = (HttpURLConnection) new URL(p.url).openConnection();
