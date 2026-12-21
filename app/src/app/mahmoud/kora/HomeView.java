@@ -305,24 +305,12 @@ public class HomeView {
             LinearLayout boxes = Ui.row(c);
             boxes.setGravity(Gravity.CENTER);
             long remain = Math.max(0, best.kickoff - System.currentTimeMillis());
-            cdH = countdownBox(c, boxes, String.format(java.util.Locale.US, "%02d", remain / 3_600_000L));
-            boxes.addView(Ui.hspace(c, 4));
-            cdM = countdownBox(c, boxes, String.format(java.util.Locale.US, "%02d", (remain / 60_000L) % 60));
-            boxes.addView(Ui.hspace(c, 4));
-            cdS = countdownBox(c, boxes, String.format(java.util.Locale.US, "%02d", (remain / 1000L) % 60));
+            cdH = countdownBox(c, boxes, String.format(java.util.Locale.US, "%02d", remain / 3_600_000L), "ساعة");
+            boxes.addView(Ui.hspace(c, 5));
+            cdM = countdownBox(c, boxes, String.format(java.util.Locale.US, "%02d", (remain / 60_000L) % 60), "دقيقة");
+            boxes.addView(Ui.hspace(c, 5));
+            cdS = countdownBox(c, boxes, String.format(java.util.Locale.US, "%02d", (remain / 1000L) % 60), "ثانية");
             mid.addView(boxes);
-            LinearLayout units = Ui.row(c);
-            units.setGravity(Gravity.CENTER);
-            String[] names = {"ساعة", "دقيقة", "ثانية"};
-            for (int i = 0; i < names.length; i++) {
-                TextView u = Ui.text(c, names[i], 8f, T.TEXT_MUTE, T.W_REG);
-                u.setGravity(Gravity.CENTER);
-                LinearLayout.LayoutParams ulp = new LinearLayout.LayoutParams(T.dp(c, 30), ViewGroup.LayoutParams.WRAP_CONTENT);
-                if (i > 0) ulp.setMarginStart(T.dp(c, 4));
-                units.addView(u, ulp);
-            }
-            mid.addView(Ui.space(c, 3));
-            mid.addView(units);
             heroKickoff = best.kickoff;
             startTicker();
         }
@@ -434,12 +422,19 @@ public class HomeView {
         return s;
     }
 
-    private TextView countdownBox(Context c, LinearLayout into, String text) {
+    private TextView countdownBox(Context c, LinearLayout into, String text, String label) {
+        LinearLayout column = Ui.col(c);
+        column.setGravity(Gravity.CENTER);
         TextView t = Ui.text(c, text, 14f, T.TEXT, T.W_BOLD);
         t.setGravity(Gravity.CENTER);
         t.setPadding(T.dp(c, 7), T.dp(c, 5), T.dp(c, 7), T.dp(c, 5));
         t.setBackground(T.round(0x26FFFFFF, 9, c));
-        into.addView(t);
+        column.addView(t);
+        column.addView(Ui.space(c, 3));
+        TextView u = Ui.text(c, label, 8f, T.TEXT_MUTE, T.W_REG);
+        u.setGravity(Gravity.CENTER);
+        column.addView(u);
+        into.addView(column);
         return t;
     }
 
