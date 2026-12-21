@@ -97,46 +97,136 @@ public class HomeView {
         if (!force && System.currentTimeMillis() - loadedAt < 90_000L && !today.isEmpty()) return;
         loading = true;
         Bg.run(() -> {
+            List<Api.Match> day = null, tomorrow = null;
+            Exception matchErr = null;
             try {
-                List<Api.Match> day = Api.matches(0, force);
-                List<Api.Match> tomorrow = new ArrayList<>();
+                day = Api.matches(0, force);
                 try {
                     tomorrow = Api.matches(1, force);
                 } catch (Exception ignored) {
                 }
+            } catch (Exception e) {
+                matchErr = e;
+                android.util.Log.w("Kora", "home matches failed: " + e);
+            }
+            List<Api.News> all = null;
+            Exception newsErr = null;
+            try {
                 List<Api.News> local = Api.localNews(force);
                 List<Api.News> world = new ArrayList<>();
                 try {
                     world = Api.worldNews(force);
                 } catch (Exception ignored) {
                 }
-                List<Api.News> all = new ArrayList<>(local);
+                all = new ArrayList<>(local);
                 for (Api.News n : world) {
                     all.add(n);
                     if (all.size() >= 40) break;
                 }
-                final List<Api.Match> dayFinal = day;
-                final List<Api.Match> tomorrowFinal = tomorrow;
-                final List<Api.News> newsFinal = all;
-                Bg.ui(() -> {
+            } catch (Exception e) {
+                newsErr = e;
+                android.util.Log.w("Kora", "home news failed: " + e);
+            }
+            final List<Api.Match> dayFinal = day;
+            final List<Api.Match> tomorrowFinal = tomorrow;
+            final List<Api.News> newsFinal = all;
+            final Exception matchError = matchErr;
+            final Exception newsError = newsErr;
+            Bg.ui(() -> {
+                loading = false;
+                if (dayFinal != null) {
                     today = dayFinal;
-                    news = newsFinal;
-                    loadedAt = System.currentTimeMillis();
-                    Store.markSynced(act);
-                    act.setLastSync();
                     buildHero(dayFinal, tomorrowFinal);
                     buildLive(dayFinal);
+                } else {
+                    heroFailure(matchError);
+                }
+                if (newsFinal != null && !newsFinal.isEmpty()) {
+                    news = newsFinal;
                     buildSlider(newsFinal);
                     buildNews(newsFinal);
-                    loading = false;
-                });
-            } catch (Exception e) {
-                Bg.ui(() -> {
-                    loading = false;
-                    if (today.isEmpty()) errorState();
-                });
-            }
+                    Store.markSynced(act);
+                    act.setLastSync();
+                    loadedAt = System.currentTimeMillis();
+                } else {
+                    newsFailure(newsError);
+                }
+            });
         });
+    }
+
+    /** One section down is not the app down: the rest of the screen keeps working. */
+    private void heroFailure(Exception e) {
+        Context c = act;
+        heroHolder.removeAllViews();
+        LinearLayout box = Ui.col(c);
+        box.setPadding(T.dp(c, 18), T.dp(c, 16), T.dp(c, 18), T.dp(c, 16));
+        box.setBackground(T.round(T.SURFACE, T.R_LG, T.STROKE, 1, c));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(T.dp(c, 16), T.dp(c, 8), T.dp(c, 16), T.dp(c, 8));
+        box.setLayoutParams(lp);
+        box.addView(Ui.text(c, "مش قادر أجيب ماتشات النهاردة", 14f, T.TEXT, T.W_BOLD));
+        box.addView(Ui.space(c, 4));
+        box.addView(Ui.text(c, reason(e), 11.5f, T.TEXT_MUTE, T.W_REG));
+        box.addView(Ui.space(c, 10));
+        LinearLayout actions = Ui.row(c);
+        TextView retry = Ui.text(c, "جرّب تاني", 12f, T.BG, T.W_BOLD);
+        retry.setPadding(T.dp(c, 16), T.dp(c, 8), T.dp(c, 16), T.dp(c, 8));
+        retry.setBackground(T.pressableGradient(T.GOLD, T.GOLD_DEEP, 13, c));
+        retry.setOnClickListener(v -> refresh(true));
+        actions.addView(retry);
+        actions.addView(Ui.hspace(c, 8));
+        TextView diag = Ui.text(c, "تشخيص الشبكة", 12f, T.GOLD, T.W_MED);
+        diag.setPadding(T.dp(c, 14), T.dp(c, 8), T.dp(c, 14), T.dp(c, 8));
+        diag.setBackground(T.pressable(T.round(0x22F5C451, 13, c), 0x22FFFFFF));
+        diag.setOnClickListener(v -> act.startActivity(new Intent(act, DiagnosticsActivity.class)));
+        actions.addView(diag);
+        box.addView(actions);
+        heroHolder.addView(box);
+    }
+
+    private void newsFailure(Exception e) {
+        Context c = act;
+        newsHolder.removeAllViews();
+        newsHolder.addView(Ui.sectionHeader(c, "آخر أخبار الكورة", null));
+        LinearLayout box = Ui.col(c);
+        box.setPadding(T.dp(c, 16), T.dp(c, 14), T.dp(c, 16), T.dp(c, 14));
+        box.setBackground(T.round(T.SURFACE, T.R_MD, T.STROKE, 1, c));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(T.dp(c, 16), 0, T.dp(c, 16), T.dp(c, 8));
+        box.setLayoutParams(lp);
+        box.addView(Ui.text(c, "مش قادر أجيب الأخبار", 13.5f, T.TEXT, T.W_BOLD));
+        box.addView(Ui.space(c, 4));
+        box.addView(Ui.text(c, reason(e), 11.5f, T.TEXT_MUTE, T.W_REG));
+        box.addView(Ui.space(c, 10));
+        LinearLayout actions = Ui.row(c);
+        TextView retry = Ui.text(c, "جرّب تاني", 12f, T.BG, T.W_BOLD);
+        retry.setPadding(T.dp(c, 16), T.dp(c, 8), T.dp(c, 16), T.dp(c, 8));
+        retry.setBackground(T.pressableGradient(T.GOLD, T.GOLD_DEEP, 13, c));
+        retry.setOnClickListener(v -> refresh(true));
+        actions.addView(retry);
+        actions.addView(Ui.hspace(c, 8));
+        TextView diag = Ui.text(c, "تشخيص الشبكة", 12f, T.GOLD, T.W_MED);
+        diag.setPadding(T.dp(c, 14), T.dp(c, 8), T.dp(c, 14), T.dp(c, 8));
+        diag.setBackground(T.pressable(T.round(0x22F5C451, 13, c), 0x22FFFFFF));
+        diag.setOnClickListener(v -> act.startActivity(new Intent(act, DiagnosticsActivity.class)));
+        actions.addView(diag);
+        box.addView(actions);
+        newsHolder.addView(box);
+    }
+
+    /** The sentence the phone shows, so a failure is never just "no connection". */
+    private String reason(Exception e) {
+        if (e == null) return "المصدر رجّع بيانات فاضية";
+        String m = String.valueOf(e.getMessage());
+        if (e instanceof java.net.UnknownHostException) return "اسم الموقع مش بيتحل (DNS) — الشبكة بتحجبه";
+        if (e instanceof java.net.SocketTimeoutException) return "الموقع مش بيرد في الوقت (بطء أو حجب)";
+        if (e instanceof javax.net.ssl.SSLException) return "اتصال مشفر مرفوض (SSL)";
+        if (m.contains("HTTP 403")) return "الموقع رفض الطلب (403) — غالبًا حجب من الشبكة";
+        if (m.contains("HTTP 4")) return "الموقع رفض الطلب (" + m.replace("HTTP ", "") + ")";
+        if (m.contains("HTTP 5")) return "الموقع عنده مشكلة دلوقتي (" + m.replace("HTTP ", "") + ")";
+        if (m.startsWith("HTTP")) return "الموقع رد بـ " + m.replace("HTTP ", "");
+        return e.getClass().getSimpleName() + ": " + m;
     }
 
     private void errorState() {

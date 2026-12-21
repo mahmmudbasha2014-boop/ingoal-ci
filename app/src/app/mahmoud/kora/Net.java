@@ -87,7 +87,7 @@ public final class Net {
 
     public static String get(String url, Map<String, String> headers) throws Exception {
         Exception last = null;
-        for (int attempt = 0; attempt < 3; attempt++) {
+        for (int attempt = 0; attempt < 2; attempt++) {
             try {
                 String body = once(url, headers);
                 store(url, body);
@@ -149,8 +149,8 @@ public final class Net {
 
     private static String once(String url, Map<String, String> headers) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-        c.setConnectTimeout(12000);
-        c.setReadTimeout(18000);
+        c.setConnectTimeout(8000);
+        c.setReadTimeout(12000);
         c.setRequestProperty("User-Agent", UA);
         c.setRequestProperty("Accept-Encoding", "gzip");
         c.setRequestProperty("Accept-Language", "ar,en;q=0.8");

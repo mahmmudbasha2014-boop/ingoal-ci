@@ -305,6 +305,8 @@ public class MainActivity extends Activity {
             }
         } else if ("team".equals(to)) {
             openTeam(u.getQueryParameter("name"), u.getQueryParameter("slug"), u.getQueryParameter("color"));
+        } else if ("diag".equals(to)) {
+            startActivity(new Intent(this, DiagnosticsActivity.class));
         } else if ("search".equals(to)) {
             startActivity(new Intent(this, SearchActivity.class));
         } else if ("article".equals(to)) {

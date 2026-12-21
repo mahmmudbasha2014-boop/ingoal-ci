@@ -193,9 +193,160 @@ public final class Api {
     private static final String ALL_SCORES =
             "https://webws.365scores.com/web/games/allscores/?appTypeId=5&langId=27&timezoneName=Africa/Cairo&sports=1&startDate=%s&endDate=%s&showOdds=false";
 
-    /** Every match of one day in the competitions the app covers. One request, not twenty. */
+    /** Every match of one day: one bulk request, then per-competition, then ESPN. */
     public static List<Match> matches(int dayOffset, boolean force) throws Exception {
         String key = dayKey(dayOffset);
+        Exception first = null;
+        try {
+            List<Match> out = allScores(key, force);
+            if (!out.isEmpty()) return out;
+        } catch (Exception e) {
+            first = e;
+            android.util.Log.w("Kora", "allscores failed: " + e);
+        }
+        try {
+            List<Match> out = perCompetition(key, force);
+            android.util.Log.i("Kora", "per-competition fallback: " + out.size());
+            if (!out.isEmpty()) return out;
+        } catch (Exception e) {
+            android.util.Log.w("Kora", "per-competition failed: " + e);
+        }
+        try {
+            List<Match> out = espn(key);
+            android.util.Log.i("Kora", "espn fallback: " + out.size());
+            if (!out.isEmpty()) return out;
+        } catch (Exception e) {
+            android.util.Log.w("Kora", "espn failed: " + e);
+        }
+        if (first != null) throw first;
+        return new ArrayList<>();
+    }
+
+    private static final String GAMES_BY_COMP =
+            "https://webws.365scores.com/web/games/?appTypeId=5&langId=27&timezoneName=Africa/Cairo&competitions=%d&startDate=%s&endDate=%s";
+
+    /** Slower path: ask competition by competition, so one blocked bulk endpoint does not blank the app. */
+    private static List<Match> perCompetition(String dayKey, boolean force) {
+        List<Match> out = new ArrayList<>();
+        String d = dmy(dayKey);
+        for (Comp comp : COMPS) {
+            try {
+                String url = String.format(Locale.US, GAMES_BY_COMP, comp.id, d, d);
+                String body = force ? Net.get(url) : Net.cached(url, 90_000L);
+                if (body == null) body = Net.get(url);
+                out.addAll(parseGames(new JSONObject(body).optJSONArray("games"), comp.id));
+            } catch (Exception e) {
+                android.util.Log.w("Kora", "comp " + comp.id + " failed: " + e);
+            }
+        }
+        sort(out);
+        return out;
+    }
+
+    private static final String[][] ESPN_LEAGUES = {
+            {"eng.1", "الدوري الإنجليزي"}, {"esp.1", "الدوري الإسباني"}, {"ita.1", "الدوري الإيطالي"},
+            {"ger.1", "الدوري الألماني"}, {"fra.1", "الدوري الفرنسي"}, {"uefa.champions", "دوري أبطال أوروبا"}};
+
+    /** Last resort: ESPN public scoreboard, English names but real numbers. */
+    private static List<Match> espn(String dayKey) {
+        List<Match> out = new ArrayList<>();
+        String dates = dayKey.replace("-", "");
+        for (String[] lg : ESPN_LEAGUES) {
+            try {
+                String url = "https://site.api.espn.com/apis/site/v2/sports/soccer/" + lg[0] + "/scoreboard?dates=" + dates;
+                String body = Net.cached(url, 120_000L);
+                if (body == null) body = Net.get(url);
+                JSONArray events = new JSONObject(body).optJSONArray("events");
+                if (events == null) continue;
+                for (int i = 0; i < events.length(); i++) {
+                    JSONObject e = events.optJSONObject(i);
+                    if (e == null) continue;
+                    JSONObject comp = e.optJSONArray("competitions") != null ? e.optJSONArray("competitions").optJSONObject(0) : null;
+                    if (comp == null) continue;
+                    JSONArray cs = comp.optJSONArray("competitors");
+                    if (cs == null || cs.length() < 2) continue;
+                    Match m = new Match();
+                    m.id = e.optLong("id");
+                    m.compName = lg[1];
+                    m.kickoff = iso(e.optString("date"));
+                    for (int k = 0; k < 2; k++) {
+                        JSONObject team = cs.optJSONObject(k);
+                        JSONObject t = team.optJSONObject("team");
+                        String name = t != null ? t.optString("displayName") : "";
+                        int score = team.optInt("score", -1);
+                        if ("home".equals(team.optString("homeAway"))) {
+                            m.home = name;
+                            m.hs = score;
+                        } else {
+                            m.away = name;
+                            m.as = score;
+                        }
+                    }
+                    JSONObject st = comp.optJSONObject("status");
+                    String state = st != null && st.optJSONObject("type") != null ? st.optJSONObject("type").optString("state") : "";
+                    m.statusGroup = "in".equals(state) ? 3 : ("post".equals(state) ? 4 : 2);
+                    m.live = m.statusGroup == 3;
+                    m.finished = m.statusGroup == 4;
+                    m.status = m.live ? "مباشر" : (m.finished ? "انتهت" : "لم تبدأ");
+                    if (m.home.length() > 0 && m.away.length() > 0) out.add(m);
+                }
+            } catch (Exception e) {
+                android.util.Log.w("Kora", "espn " + lg[0] + " failed: " + e);
+            }
+        }
+        return out;
+    }
+
+    private static List<Match> parseGames(JSONArray games, int compId) {
+        List<Match> out = new ArrayList<>();
+        if (games == null) return out;
+        for (int i = 0; i < games.length(); i++) {
+            JSONObject g = games.optJSONObject(i);
+            if (g == null) continue;
+            JSONObject h = g.optJSONObject("homeCompetitor");
+            JSONObject a = g.optJSONObject("awayCompetitor");
+            if (h == null || a == null) continue;
+            Match m = new Match();
+            m.id = g.optLong("id");
+            m.compId = compId;
+            m.compName = compName(compId);
+            m.round = g.optString("roundName", "");
+            m.kickoff = iso(g.optString("startTime"));
+            m.home = h.optString("name");
+            m.away = a.optString("name");
+            m.homeSlug = h.optString("nameForURL", "");
+            m.awaySlug = a.optString("nameForURL", "");
+            m.homeColor = safeColor(h.optString("color", ""));
+            m.awayColor = safeColor(a.optString("color", ""));
+            m.homeId = h.optInt("id", 0);
+            m.awayId = a.optInt("id", 0);
+            double hsd = h.optDouble("score", -1), asd = a.optDouble("score", -1);
+            if (hsd >= 0) m.hs = (int) hsd;
+            if (asd >= 0) m.as = (int) asd;
+            m.statusGroup = g.optInt("statusGroup", 2);
+            m.status = g.optString("statusText", "");
+            m.live = m.statusGroup == 3;
+            m.finished = m.statusGroup == 4 || m.statusGroup == 5;
+            double gt = g.optDouble("gameTime", -1);
+            if (m.live) m.minute = gt >= 0 ? ((int) gt) + "'" : "";
+            if (m.live && m.status.contains("استراحة")) m.minute = "استراحة";
+            out.add(m);
+        }
+        return out;
+    }
+
+    private static void sort(List<Match> out) {
+        Collections.sort(out, new Comparator<Match>() {
+            public int compare(Match a, Match b) {
+                int la = compOrder(a.compId), lb = compOrder(b.compId);
+                if (la != lb) return la - lb;
+                return Long.compare(a.kickoff, b.kickoff);
+            }
+        });
+    }
+
+    /** Every match of one day in the competitions the app covers. One request, not twenty. */
+    private static List<Match> allScores(String key, boolean force) throws Exception {
         String url = String.format(Locale.US, ALL_SCORES, dmy(key), dmy(key));
         String body = force ? Net.get(url) : Net.cached(url, 90_000L);
         if (body == null) body = Net.get(url);
@@ -492,7 +643,7 @@ public final class Api {
             "دوري أبطال أوروبا OR الدوري الإنجليزي OR ريال مدريد OR برشلونة OR ليفربول OR كرة القدم العالمية";
 
     /** Youm7 answers a phone user-agent with its mobile site (HTML), so ask as a desktop client. */
-    private static final String DESKTOP_UA =
+    public static final String DESKTOP_UA =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36";
 
     public static List<News> localNews(boolean force) throws Exception {

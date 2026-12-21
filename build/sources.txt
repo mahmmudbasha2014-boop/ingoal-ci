@@ -5,6 +5,8 @@
 /workspace/ingoal2/app/src/app/mahmoud/kora/ArticleActivity.java
 /workspace/ingoal2/app/src/app/mahmoud/kora/Bg.java
 /workspace/ingoal2/app/src/app/mahmoud/kora/Crests.java
+/workspace/ingoal2/app/src/app/mahmoud/kora/Diag.java
+/workspace/ingoal2/app/src/app/mahmoud/kora/DiagnosticsActivity.java
 /workspace/ingoal2/app/src/app/mahmoud/kora/HomeView.java
 /workspace/ingoal2/app/src/app/mahmoud/kora/MainActivity.java
 /workspace/ingoal2/app/src/app/mahmoud/kora/MatchActivity.java
