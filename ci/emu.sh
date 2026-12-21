@@ -12,15 +12,15 @@ adb install -r "$ROOT/build/ingoal-ci.apk" || exit 1
 adb logcat -c || true
 
 FAILED=0
-expect_app() {
-  local resumed
+expect_screen() {
+  local want="$1" resumed
   resumed=$(adb shell dumpsys activity activities | grep -m1 mResumedActivity)
-  if ! echo "$resumed" | grep -q "$PKG"; then
-    echo "NOT THE APP on screen: $resumed"
+  if ! echo "$resumed" | grep -q "$PKG/$PKG.$want"; then
+    echo "WRONG SCREEN (wanted $want): $resumed"
     FAILED=$((FAILED+1))
   fi
 }
-shot() { sleep "${2:-3}"; expect_app; adb exec-out screencap -p > "$SHOTS/$1.png"; echo "shot $1"; }
+shot() { sleep "${2:-3}"; expect_screen "${3:-MainActivity}"; adb exec-out screencap -p > "$SHOTS/$1.png"; echo "shot $1"; }
 
 tap_text() {
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
@@ -63,40 +63,40 @@ PY
 echo "game id: $GID"
 
 adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
-shot 01_home 14
+shot 01_home 14 MainActivity
 adb shell input swipe 540 1400 540 600 300
-shot 02_home_scrolled 3
+shot 02_home_scrolled 3 MainActivity
 
 adb shell am start -S -n $PKG/.MainActivity --ei tab 1 >/dev/null 2>&1
-shot 03_matches 9
+shot 03_matches 9 MainActivity
 
 if [ -n "$GID" ]; then
-  adb shell am start -W -a android.intent.action.VIEW -d "ingoal://open?to=match&id=$GID" 2>&1 | tail -2
-  shot 04_match 9
+  adb shell "am start -W -a android.intent.action.VIEW -d 'ingoal://open?to=match&id=$GID'" 2>&1 | tail -2
+  shot 04_match 9 MatchActivity
   adb shell input swipe 540 1200 540 700 300; sleep 1
-  tap_text "الأرقام" && shot 05_match_stats 4
-  tap_text "المعلومات" && shot 06_match_info 3
-  tap_text "التشكيل" && shot 06b_lineups 4
+  tap_text "الأرقام" && shot 05_match_stats 4 MatchActivity
+  tap_text "المعلومات" && shot 06_match_info 3 MatchActivity
+  tap_text "التشكيل" && shot 06b_lineups 4 MatchActivity
 fi
 
 adb shell am start -S -n $PKG/.MainActivity --ei tab 2 >/dev/null 2>&1
-shot 07_table 9
-tap_text "الدوري الإنجليزي" && shot 08_table_epl 7
+shot 07_table 9 MainActivity
+tap_text "الدوري الإنجليزي" && shot 08_table_epl 7 MainActivity
 
 adb shell am start -S -n $PKG/.MainActivity --ei tab 3 >/dev/null 2>&1
-shot 09_transfers 8
+shot 09_transfers 8 MainActivity
 
 adb shell am start -S -n $PKG/.MainActivity --ei tab 4 >/dev/null 2>&1
-shot 10_myteam 6
+shot 10_myteam 6 MainActivity
 
-adb shell am start -a android.intent.action.VIEW -d "ingoal://open?to=search"  >/dev/null 2>&1
-shot 11_search 4
+adb shell "am start -a android.intent.action.VIEW -d 'ingoal://open?to=search'" >/dev/null 2>&1
+shot 11_search 4 SearchActivity
 
-adb shell am start -a android.intent.action.VIEW -d "ingoal://open?to=team&name=%D8%A7%D9%84%D8%A3%D9%87%D9%84%D9%8A&slug=al-ahly&color=%23C8102E" >/dev/null 2>&1
-shot 12_team 7
+adb shell "am start -a android.intent.action.VIEW -d 'ingoal://open?to=team&name=%D8%A7%D9%84%D8%A3%D9%87%D9%84%D9%8A&slug=al-ahly&color=%23C8102E'" >/dev/null 2>&1
+shot 12_team 7 TeamActivity
 
-adb shell am start -a android.intent.action.VIEW -d "ingoal://open?to=article&url=https%3A%2F%2Fwww.youm7.com%2F&title=Today" >/dev/null 2>&1
-shot 13_article 9
+adb shell "am start -a android.intent.action.VIEW -d 'ingoal://open?to=article&url=https%3A%2F%2Fwww.youm7.com%2F&title=Today'" >/dev/null 2>&1
+shot 13_article 9 ArticleActivity
 
 adb shell dumpsys activity activities | grep -i "mResumedActivity" > "$SHOTS/resumed.txt" || true
 adb logcat -d > "$SHOTS/logcat.txt" || true
