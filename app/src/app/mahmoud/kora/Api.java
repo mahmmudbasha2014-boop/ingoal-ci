@@ -1116,7 +1116,25 @@ public final class Api {
             JSONArray events = new JSONObject(body).optJSONArray("events");
             if (events == null) return null;
             String eventId = null;
+            // the two feeds name clubs in different languages, so the kickoff time is the reliable key
+            int byKickoff = 0;
+            String kickoffId = null;
+            SimpleDateFormat isoFmt = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm'Z'", Locale.US);
+            isoFmt.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
             for (int i = 0; i < events.length(); i++) {
+                JSONObject e = events.optJSONObject(i);
+                if (e == null) continue;
+                try {
+                    long t = isoFmt.parse(e.optString("date", "")).getTime();
+                    if (Math.abs(t - m.kickoff) <= 15 * 60_000L) {
+                        byKickoff++;
+                        kickoffId = e.optString("id");
+                    }
+                } catch (Exception ignore) {
+                }
+            }
+            if (byKickoff == 1) eventId = kickoffId;
+            for (int i = 0; eventId == null && i < events.length(); i++) {
                 JSONObject e = events.optJSONObject(i);
                 if (e == null) continue;
                 String name = e.optString("name", "");
