@@ -162,14 +162,15 @@ public class HomeView {
         heroHolder.removeAllViews();
         LinearLayout box = Ui.col(c);
         box.setPadding(T.dp(c, 18), T.dp(c, 16), T.dp(c, 18), T.dp(c, 16));
-        box.setBackground(T.round(T.SURFACE, T.R_LG, T.STROKE, 1, c));
+        box.setBackground(T.round(T.CARD, T.R_LG, c));
+        box.setElevation(T.dpf(c, 1.5f));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMargins(T.dp(c, 16), T.dp(c, 8), T.dp(c, 16), T.dp(c, 8));
         box.setLayoutParams(lp);
-        box.addView(Ui.text(c, "مش قادر أجيب ماتشات النهاردة", 14f, T.TEXT, T.W_BOLD));
+        box.addView(Ui.text(c, "مش قادر أجيب ماتشات النهاردة", 14f, T.INK, T.W_BOLD));
         box.addView(Ui.space(c, 4));
-        box.addView(Ui.text(c, reason(e), 11.5f, T.TEXT_MUTE, T.W_REG));
-        for (String line : Api.MATCH_ERRORS) {
+        box.addView(Ui.text(c, reason(e), 11.5f, T.INK_DIM, T.W_REG));
+        for (String line : new java.util.LinkedHashSet<>(Api.MATCH_ERRORS)) {
             TextView r = Ui.text(c, "· " + line, 10.5f, T.LOSS, T.W_REG);
             r.setPadding(0, T.dp(c, 3), 0, 0);
             box.addView(r);
@@ -182,9 +183,9 @@ public class HomeView {
         retry.setOnClickListener(v -> refresh(true));
         actions.addView(retry);
         actions.addView(Ui.hspace(c, 8));
-        TextView diag = Ui.text(c, "تشخيص الشبكة", 12f, T.GOLD, T.W_MED);
+        TextView diag = Ui.text(c, "تشخيص الشبكة", 12f, T.GOLD_DEEP, T.W_MED);
         diag.setPadding(T.dp(c, 14), T.dp(c, 8), T.dp(c, 14), T.dp(c, 8));
-        diag.setBackground(T.pressable(T.round(0x22F5C451, 13, c), 0x22FFFFFF));
+        diag.setBackground(T.pressable(T.round(0x1AF5C451, 13, c), 0x33F5C451));
         diag.setOnClickListener(v -> act.startActivity(new Intent(act, DiagnosticsActivity.class)));
         actions.addView(diag);
         box.addView(actions);
@@ -197,19 +198,20 @@ public class HomeView {
         newsHolder.addView(Ui.sectionHeader(c, "آخر أخبار الكورة", null));
         LinearLayout box = Ui.col(c);
         box.setPadding(T.dp(c, 16), T.dp(c, 14), T.dp(c, 16), T.dp(c, 14));
-        box.setBackground(T.round(T.SURFACE, T.R_MD, T.STROKE, 1, c));
+        box.setBackground(T.round(T.CARD, T.R_MD, c));
+        box.setElevation(T.dpf(c, 1.5f));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMargins(T.dp(c, 16), 0, T.dp(c, 16), T.dp(c, 8));
         box.setLayoutParams(lp);
-        box.addView(Ui.text(c, "مش قادر أجيب الأخبار", 13.5f, T.TEXT, T.W_BOLD));
+        box.addView(Ui.text(c, "مش قادر أجيب الأخبار", 13.5f, T.INK, T.W_BOLD));
         box.addView(Ui.space(c, 4));
-        box.addView(Ui.text(c, reason(e), 11.5f, T.TEXT_MUTE, T.W_REG));
-        for (String line : Api.NEWS_ERRORS) {
+        box.addView(Ui.text(c, reason(e), 11.5f, T.INK_DIM, T.W_REG));
+        for (String line : new java.util.LinkedHashSet<>(Api.NEWS_ERRORS)) {
             TextView r = Ui.text(c, "· " + line, 10.5f, T.LOSS, T.W_REG);
             r.setPadding(0, T.dp(c, 3), 0, 0);
             box.addView(r);
         }
-        for (String line : Api.MATCH_ERRORS) {
+        for (String line : new java.util.LinkedHashSet<>(Api.MATCH_ERRORS)) {
             TextView r = Ui.text(c, "· " + line, 10.5f, T.LOSS, T.W_REG);
             r.setPadding(0, T.dp(c, 3), 0, 0);
             box.addView(r);
@@ -222,9 +224,9 @@ public class HomeView {
         retry.setOnClickListener(v -> refresh(true));
         actions.addView(retry);
         actions.addView(Ui.hspace(c, 8));
-        TextView diag = Ui.text(c, "تشخيص الشبكة", 12f, T.GOLD, T.W_MED);
+        TextView diag = Ui.text(c, "تشخيص الشبكة", 12f, T.GOLD_DEEP, T.W_MED);
         diag.setPadding(T.dp(c, 14), T.dp(c, 8), T.dp(c, 14), T.dp(c, 8));
-        diag.setBackground(T.pressable(T.round(0x22F5C451, 13, c), 0x22FFFFFF));
+        diag.setBackground(T.pressable(T.round(0x1AF5C451, 13, c), 0x33F5C451));
         diag.setOnClickListener(v -> act.startActivity(new Intent(act, DiagnosticsActivity.class)));
         actions.addView(diag);
         box.addView(actions);
@@ -242,7 +244,7 @@ public class HomeView {
         if (m.contains("HTTP 4")) return "الموقع رفض الطلب (" + m.replace("HTTP ", "") + ")";
         if (m.contains("HTTP 5")) return "الموقع عنده مشكلة دلوقتي (" + m.replace("HTTP ", "") + ")";
         if (m.startsWith("HTTP")) return "الموقع رد بـ " + m.replace("HTTP ", "");
-        return e.getClass().getSimpleName() + ": " + m;
+        return "مش قادر يوصل للسيرفر";
     }
 
     private void errorState() {
