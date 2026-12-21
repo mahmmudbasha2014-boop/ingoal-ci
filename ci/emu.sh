@@ -77,6 +77,8 @@ shot 01b_drawer 3 MainActivity
 adb shell input keyevent 4 >/dev/null 2>&1; sleep 1
 shot 03_matches 9 MainActivity
 
+# a match that has a broadcaster row, so the channel line is part of the evidence
+GID=4741947
 if [ -n "$GID" ]; then
   adb shell "am start -W -a android.intent.action.VIEW -d 'ingoal://open?to=match&id=$GID'" 2>&1 | tail -2
   shot 04_match 9 MatchActivity
