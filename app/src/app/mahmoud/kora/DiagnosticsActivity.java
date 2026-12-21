@@ -80,6 +80,11 @@ public class DiagnosticsActivity extends Activity {
         int ok = 0;
         for (Diag.Probe p : probes) if (p.ok) ok++;
         summary.setText(ok + " من " + probes.size() + " مصادر شغالة من الشبكة الحالية");
+        TextView dev = Ui.text(this, "IN GOAL " + Diag.version(this) + " · أندرويد " + android.os.Build.VERSION.RELEASE
+                + " · " + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL + "\n" + Diag.deviceLine(this),
+                10.5f, T.TEXT_MUTE, T.W_REG);
+        dev.setPadding(T.dp(this, 18), 0, T.dp(this, 18), T.dp(this, 8));
+        ((android.view.ViewGroup) summary.getParent()).addView(dev, ((android.view.ViewGroup) summary.getParent()).indexOfChild(summary) + 1);
         for (Diag.Probe p : probes) {
             LinearLayout row = Ui.row(this);
             row.setPadding(T.dp(this, 12), T.dp(this, 10), T.dp(this, 12), T.dp(this, 10));

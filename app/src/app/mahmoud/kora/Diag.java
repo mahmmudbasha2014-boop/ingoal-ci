@@ -71,10 +71,15 @@ public final class Diag {
 
     public static String report(Context c, List<Probe> probes) {
         StringBuilder sb = new StringBuilder();
-        sb.append("IN GOAL 2.0 · تشخيص الشبكة\n");
+        sb.append("IN GOAL ").append(version(c)).append(" · تشخيص الشبكة\n");
         sb.append("أندرويد ").append(android.os.Build.VERSION.RELEASE)
+                .append(" (API ").append(android.os.Build.VERSION.SDK_INT).append(")")
                 .append(" · ").append(android.os.Build.MANUFACTURER).append(" ").append(android.os.Build.MODEL).append("\n");
-        sb.append("الشبكة: ").append(network(c)).append("\n\n");
+        sb.append("MIUI: ").append(miui()).append("\n");
+        sb.append("الشبكة: ").append(network(c)).append("\n");
+        sb.append("المشغّل: ").append(carrier(c)).append("\n");
+        sb.append("VPN: ").append(vpn(c) ? "شغال" : "مقفول").append("\n");
+        sb.append("DNS: ").append(dns()).append("\n\n");
         for (Probe p : probes) {
             sb.append(p.ok ? "✓ " : "✗ ").append(p.label).append(" — ").append(p.result);
             if (p.ms > 0) sb.append(" · ").append(p.ms).append("ms");
@@ -84,12 +89,87 @@ public final class Diag {
         return sb.toString();
     }
 
+    /** One line for the screen: network kind, carrier, VPN. */
+    public static String deviceLine(Context c) {
+        return "الشبكة: " + network(c) + " · المشغّل: " + carrier(c) + " · VPN: " + (vpn(c) ? "شغال" : "مقفول");
+    }
+
+    /** Which IP each host resolves to. Separates a DNS block from an HTTP block. */
+    private static String dns() {
+        StringBuilder sb = new StringBuilder();
+        java.util.LinkedHashSet<String> hosts = new java.util.LinkedHashSet<>();
+        for (Probe p : probes()) {
+            try {
+                hosts.add(new URL(p.url).getHost());
+            } catch (Exception ignored) {
+            }
+        }
+        for (String h : hosts) {
+            if (sb.length() > 0) sb.append(" · ");
+            sb.append(h).append("→");
+            try {
+                java.net.InetAddress[] all = java.net.InetAddress.getAllByName(h);
+                for (int i = 0; i < all.length && i < 2; i++) {
+                    if (i > 0) sb.append(",");
+                    sb.append(all[i].getHostAddress());
+                }
+            } catch (Exception e) {
+                sb.append(e.getClass().getSimpleName());
+            }
+        }
+        return sb.toString();
+    }
+
+    public static String version(Context c) {
+        try {
+            return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            return "?";
+        }
+    }
+
+    private static String miui() {
+        try {
+            Class<?> c = Class.forName("android.os.SystemProperties");
+            Object v = c.getMethod("get", String.class).invoke(null, "ro.miui.ui.version.name");
+            String s = String.valueOf(v);
+            return s == null || s.length() == 0 || "null".equals(s) ? "مش MIUI" : s;
+        } catch (Throwable t) {
+            return "مش MIUI";
+        }
+    }
+
+    private static String carrier(Context c) {
+        try {
+            android.telephony.TelephonyManager tm = (android.telephony.TelephonyManager) c.getSystemService(Context.TELEPHONY_SERVICE);
+            String name = tm.getNetworkOperatorName();
+            String op = tm.getNetworkOperator();
+            if (name == null || name.length() == 0) name = "مش معروف";
+            return name + (op != null && op.length() > 0 ? " (" + op + ")" : "");
+        } catch (Throwable t) {
+            return "مش معروف";
+        }
+    }
+
+    private static boolean vpn(Context c) {
+        try {
+            android.net.ConnectivityManager cm = (android.net.ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
+            android.net.NetworkInfo ni = cm.getActiveNetworkInfo();
+            return ni != null && ni.getType() == android.net.ConnectivityManager.TYPE_VPN;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     private static String network(Context c) {
         try {
             android.net.ConnectivityManager cm = (android.net.ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
             android.net.NetworkInfo ni = cm.getActiveNetworkInfo();
             if (ni == null || !ni.isConnected()) return "مفيش شبكة";
-            return ni.getTypeName() + (ni.getSubtypeName() != null && ni.getSubtypeName().length() > 0 ? " / " + ni.getSubtypeName() : "");
+            String kind = ni.getType() == android.net.ConnectivityManager.TYPE_WIFI ? "واي فاي"
+                    : ni.getType() == android.net.ConnectivityManager.TYPE_MOBILE ? "داتا"
+                    : ni.getTypeName();
+            return kind + (ni.getSubtypeName() != null && ni.getSubtypeName().length() > 0 ? " / " + ni.getSubtypeName() : "");
         } catch (Exception e) {
             return "مش معروف";
         }
