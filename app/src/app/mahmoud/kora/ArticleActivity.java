@@ -1,6 +1,7 @@
 package app.mahmoud.kora;
 
 import android.app.Activity;
+import android.graphics.drawable.GradientDrawable;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -28,20 +29,23 @@ public class ArticleActivity extends Activity {
         url = getIntent().getStringExtra("url");
         String title = getIntent().getStringExtra("title");
         String source = getIntent().getStringExtra("source");
-        getWindow().setStatusBarColor(T.BG);
+        getWindow().setStatusBarColor(0xFF2A1745);
 
         LinearLayout root = Ui.col(this);
-        root.setBackgroundColor(T.BG);
+        root.setBackgroundColor(T.PAGE);
 
         LinearLayout bar = Ui.row(this);
-        bar.setPadding(T.dp(this, 12), Ui.statusBarHeight(this) + T.dp(this, 8), T.dp(this, 12), T.dp(this, 8));
+        GradientDrawable hg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0xFF2E1A4E, 0xFF22123A});
+        bar.setBackground(hg);
+        bar.setPadding(T.dp(this, 12), Ui.statusBarHeight(this) + T.dp(this, 8), T.dp(this, 12), T.dp(this, 10));
         bar.addView(Ui.iconButton(this, R.drawable.ic_back, 38, this::finish));
         LinearLayout titles = Ui.col(this);
         TextView t = Ui.text(this, title == null ? "" : title, 12.5f, T.TEXT, T.W_BOLD);
         t.setMaxLines(2);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         titles.addView(t);
-        if (source != null) titles.addView(Ui.text(this, source, 10.5f, T.TEXT_MUTE, T.W_REG));
+        if (source != null) titles.addView(Ui.text(this, source, 10.5f, T.TEXT_DIM, T.W_REG));
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         tlp.setMargins(T.dp(this, 10), 0, T.dp(this, 10), 0);
         bar.addView(titles, tlp);
@@ -65,7 +69,7 @@ public class ArticleActivity extends Activity {
         s.setUseWideViewPort(true);
         s.setDomStorageEnabled(true);
         s.setUserAgentString(Net.UA);
-        web.setBackgroundColor(T.BG);
+        web.setBackgroundColor(T.CARD);
         web.setWebViewClient(new WebViewClient());
         web.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -79,9 +83,9 @@ public class ArticleActivity extends Activity {
 
         LinearLayout foot = Ui.row(this);
         foot.setPadding(T.dp(this, 16), T.dp(this, 10), T.dp(this, 16), T.dp(this, 10));
-        foot.setBackgroundColor(T.BG2);
+        foot.setBackgroundColor(T.CARD);
         foot.setGravity(Gravity.CENTER);
-        TextView open = Ui.text(this, "افتح في المتصفح", 12f, T.GOLD, T.W_BOLD);
+        TextView open = Ui.text(this, "افتح في المتصفح", 12f, T.GOLD_DEEP, T.W_BOLD);
         open.setOnClickListener(v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))));
         foot.addView(open);
         root.addView(foot);
