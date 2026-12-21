@@ -86,15 +86,19 @@ public class TableView {
     }
 
     private View headerRow(Context c) {
+        LinearLayout wrap = Ui.col(c);
+        wrap.setPadding(T.dp(c, 12), T.dp(c, 4), T.dp(c, 12), T.dp(c, 6));
         LinearLayout h = Ui.row(c);
-        h.setPadding(T.dp(c, 24), T.dp(c, 6), T.dp(c, 24), T.dp(c, 6));
+        h.setPadding(T.dp(c, 12), T.dp(c, 8), T.dp(c, 12), T.dp(c, 8));
+        h.setBackground(T.round(T.CARD, 14, c));
         String[] cols = {"#", "الفريق", "لعب", "ف", "ت", "خ", "+/-", "نقاط"};
         for (int i = 0; i < cols.length; i++) {
-            TextView t = Ui.text(c, cols[i], 10.5f, T.TEXT_MUTE, T.W_MED);
+            TextView t = Ui.text(c, cols[i], 10.5f, T.INK_MUTE, T.W_BOLD);
             t.setGravity(i == 1 ? Gravity.START : Gravity.CENTER);
             h.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, i == 1 ? 4.4f : 0.8f));
         }
-        return h;
+        wrap.addView(h);
+        return wrap;
     }
 
     public void refresh(boolean force) {
@@ -152,16 +156,16 @@ public class TableView {
         public View getView(int i, View convert, ViewGroup parent) {
             Context c = act;
             final Api.Row r = rows.get(i);
+            boolean leader = r.pos == 1;
+            int ink = leader ? 0xFFFFFFFF : T.INK;
+            int inkDim = leader ? 0xFFD9CFEA : T.INK_DIM;
             LinearLayout row = Ui.row(c);
-            row.setPadding(T.dp(c, 12), T.dp(c, 9), T.dp(c, 12), T.dp(c, 9));
+            row.setPadding(T.dp(c, 12), T.dp(c, 11), T.dp(c, 12), T.dp(c, 11));
             int zone = zoneColor(r.pos);
             GradientDrawable bg = new GradientDrawable();
-            bg.setColor(i % 2 == 0 ? T.SURFACE : 0xFF1E1330);
-            bg.setCornerRadius(T.dpf(c, 12));
+            bg.setColor(leader ? T.HEADER : (i % 2 == 0 ? T.CARD : T.CARD_SOFT));
+            bg.setCornerRadius(T.dpf(c, 14));
             row.setBackground(bg);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.bottomMargin = T.dp(c, 4);
-            row.setLayoutParams(lp);
             row.setOnClickListener(v -> act.openTeam(r.team, r.slug, r.color));
 
             LinearLayout pos = Ui.row(c);
@@ -173,13 +177,13 @@ public class TableView {
                 blp.setMarginEnd(T.dp(c, 4));
                 pos.addView(bar, blp);
             }
-            pos.addView(Ui.text(c, String.valueOf(r.pos), 12f, T.TEXT_DIM, T.W_BOLD));
+            pos.addView(Ui.text(c, String.valueOf(r.pos), 12f, inkDim, T.W_BOLD));
             row.addView(pos, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.8f));
 
             LinearLayout team = Ui.row(c);
             team.addView(Crests.view(c, r.team, r.slug, r.color, 22));
             team.addView(Ui.hspace(c, 8));
-            TextView name = Ui.text(c, r.team, 12f, T.TEXT, T.W_MED);
+            TextView name = Ui.text(c, r.team, 12f, ink, T.W_BOLD);
             name.setSingleLine(true);
             name.setEllipsize(android.text.TextUtils.TruncateAt.END);
             team.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -188,11 +192,15 @@ public class TableView {
             int[] nums = {r.played, r.win, r.draw, r.loss, r.gd, r.points};
             for (int k = 0; k < nums.length; k++) {
                 String s = k == 4 && nums[k] > 0 ? "+" + nums[k] : String.valueOf(nums[k]);
-                TextView t = Ui.text(c, s, 11.5f, k == 5 ? T.GOLD : T.TEXT_DIM, k == 5 ? T.W_BLACK : T.W_REG);
+                TextView t = Ui.text(c, s, 11.5f, k == 5 ? (leader ? T.GOLD : T.INK) : inkDim, k == 5 ? T.W_BOLD : T.W_REG);
                 t.setGravity(Gravity.CENTER);
                 row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.8f));
             }
-            return row;
+
+            LinearLayout holder = Ui.col(c);
+            holder.setPadding(0, 0, 0, T.dp(c, 5));
+            holder.addView(row);
+            return holder;
         }
     }
 
