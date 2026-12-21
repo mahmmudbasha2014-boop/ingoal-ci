@@ -28,6 +28,7 @@ public class MatchActivity extends Activity {
     private LinearLayout tabRow;
     private final String[] TABS = {"الأحداث", "التشكيل", "الأرقام", "المعلومات"};
     private Api.Lineups lineups;
+    private Api.Extra extra;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -94,6 +95,9 @@ public class MatchActivity extends Activity {
         Bg.run(() -> {
             try {
                 final Api.Detail d = Api.detail(gameId, true);
+                final Api.Extra ex = Api.filgoalExtra(d.m, true);
+                if ((d.venue == null || d.venue.length() == 0) && ex.stadium.length() > 0) d.venue = ex.stadium;
+                if ((d.referee == null || d.referee.length() == 0) && ex.referee.length() > 0) d.referee = ex.referee;
                 final Api.Lineups lu = Api.lineups(d.m, true);
                 if (d.tv == null || d.tv.trim().length() == 0) {
                     // FilGoal is the only source that names the Arabic broadcaster, so the channel comes from there
@@ -109,6 +113,7 @@ public class MatchActivity extends Activity {
                 }
                 Bg.ui(() -> {
                     detail = d;
+                    extra = ex;
                     lineups = lu;
                     title.setText(d.m.compName);
                     render();
@@ -179,6 +184,7 @@ public class MatchActivity extends Activity {
         when.addView(Ui.text(this, Ui2.weekday(m.kickoff) + " · " + Ui2.dateShort(m.kickoff) + " · " + Ui2.clockAr(m.kickoff), 11.5f, T.TEXT_DIM, T.W_MED));
         head.addView(when);
         body.addView(head);
+        factsBlock();
 
         // favourite action
         LinearLayout actions = Ui.row(this);
@@ -316,6 +322,37 @@ public class MatchActivity extends Activity {
         if ("yellow".equals(icon)) return 0xFFFFD54A;
         if ("red".equals(icon)) return T.LOSS;
         return T.TEXT;
+    }
+
+    /** Stadium, the two coaches, and the shape once the source publishes it: lines on the page, not a tab. */
+    private void factsBlock() {
+        if (extra == null) return;
+        java.util.List<String[]> rows = new java.util.ArrayList<>();
+        if (extra.stadium != null && extra.stadium.length() > 0) rows.add(new String[]{"الملعب", extra.stadium});
+        if (extra.coachHome != null && extra.coachHome.length() > 0) rows.add(new String[]{"مدرب " + detail.m.home, extra.coachHome});
+        if (extra.coachAway != null && extra.coachAway.length() > 0) rows.add(new String[]{"مدرب " + detail.m.away, extra.coachAway});
+        if (lineups == null && extra.formationHome != null && extra.formationHome.length() > 0) {
+            rows.add(new String[]{"خطة " + detail.m.home, extra.formationHome});
+        }
+        if (lineups == null && extra.formationAway != null && extra.formationAway.length() > 0) {
+            rows.add(new String[]{"خطة " + detail.m.away, extra.formationAway});
+        }
+        if (rows.isEmpty()) return;
+        LinearLayout card = Ui.col(this);
+        card.setPadding(T.dp(this, 14), T.dp(this, 10), T.dp(this, 14), T.dp(this, 10));
+        card.setBackground(T.round(T.CARD, 16, this));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(T.dp(this, 16), T.dp(this, 4), T.dp(this, 16), T.dp(this, 6));
+        card.setLayoutParams(lp);
+        for (String[] r : rows) {
+            LinearLayout row = Ui.row(this);
+            row.setPadding(0, T.dp(this, 3), 0, T.dp(this, 3));
+            row.addView(Ui.text(this, r[0], 11.5f, T.INK_MUTE, T.W_REG));
+            row.addView(Ui.flex(this));
+            row.addView(Ui.text(this, r[1], 12f, T.INK, T.W_MED));
+            card.addView(row);
+        }
+        body.addView(card);
     }
 
     private void lineupsTab(LinearLayout parent) {

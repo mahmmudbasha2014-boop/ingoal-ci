@@ -1004,6 +1004,73 @@ public final class Api {
         return prev[y.length()] <= 2;
     }
 
+
+    // ---- FilGoal match page: coach, stadium, referee, formation --------------
+    public static final class Extra {
+        public String stadium = "", referee = "", coachHome = "", coachAway = "";
+        public String formationHome = "", formationAway = "";
+    }
+
+    /** The listing page links each match; the link's page carries the coach and, later, the formation. */
+    private static String filgoalHref(String day, String home, String away, boolean force) {
+        try {
+            String url = String.format(Locale.US, FG_MATCHES, day);
+            String body = force ? Net.get(url, desktopHeaders()) : Net.cached(url, 30 * 60_000L);
+            if (body == null) body = Net.get(url, desktopHeaders());
+            if (body == null) return null;
+            java.util.regex.Matcher aux = java.util.regex.Pattern
+                    .compile("<div class=\"match-aux\">", java.util.regex.Pattern.DOTALL).matcher(body);
+            while (aux.find()) {
+                int at = aux.start();
+                String before = body.substring(Math.max(0, at - 4000), at);
+                java.util.regex.Matcher names = java.util.regex.Pattern
+                        .compile("<strong>([^<]+)</strong>").matcher(before);
+                java.util.List<String> teams = new ArrayList<>();
+                while (names.find()) teams.add(names.group(1));
+                if (teams.size() < 2) continue;
+                String h = teams.get(teams.size() - 2), a = teams.get(teams.size() - 1);
+                if (!(close(foldName(h), foldName(home)) && close(foldName(a), foldName(away)))
+                        && !(close(foldName(h), foldName(away)) && close(foldName(a), foldName(home)))) continue;
+                java.util.regex.Matcher href = java.util.regex.Pattern
+                        .compile("href=\"(/matches/[0-9]+/[^\"]+)\"").matcher(before);
+                String last = null;
+                while (href.find()) last = href.group(1);
+                if (last != null) return "https://www.filgoal.com" + last;
+            }
+        } catch (Exception e) {
+            android.util.Log.w("Kora", "filgoal href failed: " + e);
+        }
+        return null;
+    }
+
+    public static Extra filgoalExtra(Match m, boolean force) {
+        Extra x = new Extra();
+        if (m == null) return x;
+        try {
+            SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+            f.setTimeZone(CAIRO);
+            String day = f.format(new Date(m.kickoff));
+            String href = filgoalHref(day, m.home, m.away, force);
+            if (href == null) return x;
+            String page = force ? Net.get(href, desktopHeaders()) : Net.cached(href, 20 * 60_000L);
+            if (page == null) page = Net.get(href, desktopHeaders());
+            if (page == null) return x;
+            java.util.regex.Matcher jm = java.util.regex.Pattern
+                    .compile("var viewModelData = (\\{.*?\\});", java.util.regex.Pattern.DOTALL).matcher(page);
+            if (!jm.find()) return x;
+            JSONObject o = new JSONObject(jm.group(1));
+            x.stadium = o.optString("StadiumName", "");
+            x.referee = o.optString("RefereeName", "");
+            x.coachHome = o.optString("HomeTeamCoachName", "");
+            x.coachAway = o.optString("AwayTeamCoachName", "");
+            x.formationHome = o.optString("HomeTeamFormationName", "");
+            x.formationAway = o.optString("AwayTeamFormationName", "");
+        } catch (Exception e) {
+            android.util.Log.w("Kora", "filgoal extra failed: " + e);
+        }
+        return x;
+    }
+
     private static java.util.Map<String, String> desktopHeaders() {
         java.util.Map<String, String> h = new java.util.HashMap<>();
         h.put("User-Agent", DESKTOP_UA);
