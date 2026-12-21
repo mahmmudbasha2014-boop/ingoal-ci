@@ -1189,8 +1189,16 @@ public final class Api {
             JSONArray rosters = new JSONObject(sb).optJSONArray("rosters");
             if (rosters == null || rosters.length() < 2) return null;
             Lineups out = new Lineups();
-            out.home = side(rosters.optJSONObject(0));
-            out.away = side(rosters.optJSONObject(1));
+            // the feed marks each block home or away; the array order is not guaranteed
+            JSONObject r0 = rosters.optJSONObject(0), r1 = rosters.optJSONObject(1);
+            String side0 = r0 == null ? "" : r0.optString("homeAway", "");
+            if ("away".equals(side0)) {
+                out.away = side(r0);
+                out.home = side(r1);
+            } else {
+                out.home = side(r0);
+                out.away = side(r1);
+            }
             if (out.home.starters.isEmpty() && out.away.starters.isEmpty()) return null;
             return out;
         } catch (Exception e) {
