@@ -423,18 +423,18 @@ public class HomeView {
     }
 
     private TextView countdownBox(Context c, LinearLayout into, String text, String label) {
-        LinearLayout column = Ui.col(c);
-        column.setGravity(Gravity.CENTER);
+        LinearLayout box = Ui.col(c);
+        box.setGravity(Gravity.CENTER);
+        box.setBackground(T.round(0x26FFFFFF, 9, c));
+        box.setPadding(T.dp(c, 6), T.dp(c, 4), T.dp(c, 6), T.dp(c, 4));
         TextView t = Ui.text(c, text, 14f, T.TEXT, T.W_BOLD);
         t.setGravity(Gravity.CENTER);
-        t.setPadding(T.dp(c, 7), T.dp(c, 5), T.dp(c, 7), T.dp(c, 5));
-        t.setBackground(T.round(0x26FFFFFF, 9, c));
-        column.addView(t);
-        column.addView(Ui.space(c, 3));
+        box.addView(t);
         TextView u = Ui.text(c, label, 8f, T.TEXT_MUTE, T.W_REG);
         u.setGravity(Gravity.CENTER);
-        column.addView(u);
-        into.addView(column);
+        box.addView(u);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(T.dp(c, 42), ViewGroup.LayoutParams.WRAP_CONTENT);
+        into.addView(box, lp);
         return t;
     }
 
@@ -608,8 +608,19 @@ public class HomeView {
         LinearLayout row = Ui.row(c);
 
         if (!hasPicture) {
-            // no picture from the source: a plain line of text, the way a newspaper list reads
-            row.setPadding(T.dp(c, 4), T.dp(c, 12), T.dp(c, 4), T.dp(c, 12));
+            // no picture in the feed: a plain line, upgraded in place if the article page has one
+            row.setPadding(T.dp(c, 10), T.dp(c, 12), T.dp(c, 10), T.dp(c, 12));
+            final FrameLayout thumb = new FrameLayout(c);
+            GradientDrawable ph = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{T.CARD_SOFT, 0xFFE7E7EA});
+            ph.setCornerRadius(T.dpf(c, 14));
+            thumb.setBackground(ph);
+            thumb.setClipToOutline(true);
+            thumb.setVisibility(View.GONE);
+            final ImageView iv = new ImageView(c);
+            iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            thumb.addView(iv, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            row.addView(thumb, new LinearLayout.LayoutParams(T.dp(c, 104), T.dp(c, 78)));
+
             LinearLayout textOnly = Ui.col(c);
             TextView head = Ui.text(c, n.title, 13.5f, T.INK, T.W_BOLD);
             head.setMaxLines(3);
@@ -619,8 +630,22 @@ public class HomeView {
             String ago0 = Ui2.ago(n.time);
             textOnly.addView(Ui.text(c, n.source + (n.local ? " · مصري" : "") + ("الآن".equals(ago0) ? "" : " · " + ago0),
                     10.5f, T.INK_MUTE, T.W_REG));
-            row.addView(textOnly, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            LinearLayout.LayoutParams tlp0 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            tlp0.setMarginStart(T.dp(c, 10));
+            row.addView(textOnly, tlp0);
             row.setOnClickListener(v -> openArticle(n));
+
+            Bg.run(() -> {
+                final String alt = Api.ogImage(n.link);
+                if (alt == null || !alt.startsWith("http")) return;
+                Bg.ui(() -> {
+                    thumb.setVisibility(View.VISIBLE);
+                    row.setBackground(T.pressable(T.round(T.CARD, 20, c), 0x1A000000));
+                    row.setElevation(T.dpf(c, 1.2f));
+                    row.setPadding(T.dp(c, 10), T.dp(c, 10), T.dp(c, 10), T.dp(c, 10));
+                    Crests.loadInto(iv, alt, 14);
+                });
+            });
             return row;
         }
 
