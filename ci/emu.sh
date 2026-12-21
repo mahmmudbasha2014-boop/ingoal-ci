@@ -101,7 +101,8 @@ shot 11_search 4 SearchActivity
 adb shell "am start -a android.intent.action.VIEW -d 'ingoal://open?to=team&name=%D8%A7%D9%84%D8%A3%D9%87%D9%84%D9%8A&slug=al-ahly&color=%23C8102E'" >/dev/null 2>&1
 shot 12_team 7 TeamActivity
 
-adb shell "am start -a android.intent.action.VIEW -d 'ingoal://open?to=article&url=https%3A%2F%2Fwww.youm7.com%2F&title=Today'" >/dev/null 2>&1
+ART="https%3A%2F%2Fwww.youm7.com%2Fstory%2F2026%2F12%2F21%2F%25D8%25A7%25D9%2584%25D8%25A3%25D9%2587%25D9%2584%25D9%258A-%25D9%258A%25D8%25BA%25D9%2584%25D9%2582-%25D8%25B5%25D9%2581%25D8%25AD%25D8%25A9-%25D8%25A7%25D9%2584%25D8%25B1%25D8%25AC%25D8%25A7%25D8%25A1-%25D9%2588%25D9%258A%25D8%25A8%25D8%25AF%25D8%25A3-%25D8%25AF%25D8%25B1%25D8%25A7%25D8%25B3%25D8%25A9-%25D8%25B3%25D9%258A%25D8%25B1%25D8%25A7%25D9%2585%25D9%258A%25D9%2583%25D8%25A7-%25D9%2582%25D8%25A8%25D9%2584-%25D9%2585%25D9%2588%25D8%25A7%25D8%25AC%25D9%2587%25D8%25A9-%25D8%25A7%25D9%2584%25D8%25AF%25D9%2588%25D8%25B1%25D9%258A%2F7662330"
+adb shell "am start -a android.intent.action.VIEW -d 'ingoal://open?to=article&url=$ART&title=%D8%A7%D9%84%D8%A3%D9%87%D9%84%D9%8A'" >/dev/null 2>&1
 shot 13_article 9 ArticleActivity
 
 # negative test: the app is told to send every request to a host that does not exist, so the

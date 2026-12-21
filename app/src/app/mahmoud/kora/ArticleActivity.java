@@ -141,9 +141,37 @@ public class ArticleActivity extends Activity {
     private static final Pattern P_TIME = Pattern.compile("<meta[^>]+property=[\"']article:published_time[\"'][^>]+content=[\"']([^\"']+)", Pattern.CASE_INSENSITIVE);
     private static final Pattern P_H1 = Pattern.compile("<h1[^>]*>(.*?)</h1>", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
     private static final Pattern P_BODY = Pattern.compile("<(article|div)[^>]+class=[\"'][^\"']*(article|body|content|story)[^\"']*[\"'][^>]*>(.*?)</\1>", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
+    private static final Pattern P_LD = Pattern.compile("<script[^>]+application/ld\\+json[^>]*>(.*?)</script>", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
+    private static final Pattern P_LD_BODY = Pattern.compile("\"articleBody\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"");
+    private static final Pattern P_LD_HEAD = Pattern.compile("\"headline\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"");
+    private static final Pattern P_LD_IMG = Pattern.compile("\"image\"\\s*:\\s*(?:\"([^\"]+)\"|\\{[^}]*\"url\"\\s*:\\s*\"([^\"]+)\")");
     private static final Pattern P_IMG = Pattern.compile("<img[^>]+src=[\"']([^\"']+)[\"']", Pattern.CASE_INSENSITIVE);
 
     /** Reads the article out of the page: its own picture, its title and its paragraphs. */
+    private static String unescapeJson(String v) {
+        StringBuilder b = new StringBuilder(v.length());
+        for (int i = 0; i < v.length(); i++) {
+            char c = v.charAt(i);
+            if (c != '\\' || i + 1 >= v.length()) { b.append(c); continue; }
+            char n = v.charAt(++i);
+            switch (n) {
+                case 'n': b.append('\n'); break;
+                case 't': b.append(' '); break;
+                case 'r': break;
+                case 'u':
+                    if (i + 4 < v.length()) {
+                        try {
+                            b.append((char) Integer.parseInt(v.substring(i + 1, i + 5), 16));
+                            i += 4;
+                        } catch (NumberFormatException e) { }
+                    }
+                    break;
+                default: b.append(n);
+            }
+        }
+        return b.toString();
+    }
+
     private static Article parse(String html) {
         Article a = new Article();
         Matcher m = P_OGTITLE.matcher(html);
@@ -159,6 +187,26 @@ public class ArticleActivity extends Activity {
         }
         m = P_TIME.matcher(html);
         if (m.find()) a.meta = m.group(1);
+
+        // structured data first: the page states its own headline, body and picture there
+        Matcher ld = P_LD.matcher(html);
+        while (ld.find()) {
+            String json = ld.group(1);
+            Matcher lb = P_LD_BODY.matcher(json);
+            if (lb.find()) {
+                String body = unescapeJson(lb.group(1));
+                for (String part : body.split("\\r?\\n+")) {
+                    String text = clean(part);
+                    if (text.length() >= 20) a.paragraphs.add(text);
+                }
+                Matcher lh = P_LD_HEAD.matcher(json);
+                if (lh.find()) a.title = clean(unescapeJson(lh.group(1)));
+                Matcher li = P_LD_IMG.matcher(json);
+                if (li.find()) a.image = li.group(1) != null ? li.group(1) : li.group(2);
+                break;
+            }
+        }
+        if (!a.paragraphs.isEmpty()) return a;
 
         // the article block itself, so the page's "most read" list is not mistaken for the story
         String block = html;
