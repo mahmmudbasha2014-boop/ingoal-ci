@@ -106,6 +106,7 @@ public final class Api {
     }
 
     public static final class Player {
+        public String id = "";
         public String name = "";
         public String number = "";
         public boolean home;
@@ -113,7 +114,7 @@ public final class Api {
 
     /** One team's confirmed XI, as ESPN publishes it in the hour before kickoff. */
     public static final class Side {
-        public String team = "", formation = "";
+        public String team = "", teamId = "", formation = "";
         public List<Player> starters = new ArrayList<>();
         public List<Player> bench = new ArrayList<>();
     }
@@ -1200,10 +1201,35 @@ public final class Api {
                 out.away = side(r1);
             }
             if (out.home.starters.isEmpty() && out.away.starters.isEmpty()) return null;
+            // every starter has to be on that club's own roster; a list that mixes clubs is not shown
+            if (!onRoster(league, out.home, force) || !onRoster(league, out.away, force)) return null;
             return out;
         } catch (Exception e) {
             android.util.Log.w("Kora", "lineups failed: " + e);
             return null;
+        }
+    }
+
+    /** One call per club: its roster carries every athlete id that belongs to it. */
+    private static boolean onRoster(String league, Side side, boolean force) {
+        if (side.teamId == null || side.teamId.length() == 0 || side.starters.isEmpty()) return false;
+        try {
+            String url = String.format(Locale.US,
+                    "https://site.api.espn.com/apis/site/v2/sports/soccer/%s/teams/%s/roster", league, side.teamId);
+            String body = force ? Net.get(url) : Net.cached(url, 6 * 60 * 60_000L);
+            if (body == null) body = Net.get(url);
+            JSONArray athletes = new JSONObject(body).optJSONArray("athletes");
+            if (athletes == null) return false;
+            java.util.HashSet<String> ids = new java.util.HashSet<>();
+            for (int i = 0; i < athletes.length(); i++) {
+                JSONObject a = athletes.optJSONObject(i);
+                if (a != null) ids.add(a.optString("id", ""));
+            }
+            for (Player p : side.starters) if (!ids.contains(p.id)) return false;
+            return true;
+        } catch (Exception e) {
+            android.util.Log.w("Kora", "roster check failed: " + e);
+            return false;
         }
     }
 
@@ -1218,6 +1244,7 @@ public final class Api {
         if (r == null) return s;
         JSONObject team = r.optJSONObject("team");
         s.team = team != null ? team.optString("displayName", "") : "";
+        s.teamId = team != null ? team.optString("id", "") : "";
         s.formation = r.optString("formation", "");
         JSONArray roster = r.optJSONArray("roster");
         if (roster == null) return s;
@@ -1227,7 +1254,10 @@ public final class Api {
             Player p = new Player();
             p.name = o.optString("displayName", "");
             JSONObject ath = o.optJSONObject("athlete");
-            if (ath != null && ath.optString("displayName", "").length() > 0) p.name = ath.optString("displayName");
+            if (ath != null) {
+                if (ath.optString("displayName", "").length() > 0) p.name = ath.optString("displayName");
+                p.id = ath.optString("id", "");
+            }
             p.number = o.optString("jersey", "");
             if (o.optBoolean("starter", false)) s.starters.add(p); else s.bench.add(p);
         }
