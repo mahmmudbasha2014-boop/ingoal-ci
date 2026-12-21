@@ -250,7 +250,7 @@ public class MatchActivity extends Activity {
         for (Api.Ev e : detail.events) {
             LinearLayout row = Ui.row(this);
             row.setPadding(T.dp(this, 12), T.dp(this, 10), T.dp(this, 12), T.dp(this, 10));
-            row.setBackground(T.round(T.SURFACE, T.R_SM, this));
+            row.setBackground(T.round(T.CARD, 16, this));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.bottomMargin = T.dp(this, 6);
             row.setLayoutParams(lp);
@@ -308,7 +308,7 @@ public class MatchActivity extends Activity {
     private View squadBlock(String team, String slug, String color, List<Api.Player> squad) {
         LinearLayout card = Ui.col(this);
         card.setPadding(T.dp(this, 14), T.dp(this, 12), T.dp(this, 14), T.dp(this, 12));
-        card.setBackground(T.round(T.SURFACE, T.R_MD, T.STROKE, 1, this));
+        card.setBackground(T.round(T.CARD, 18, this));
         LinearLayout top = Ui.row(this);
         top.addView(Crests.view(this, team, slug, color, 26));
         top.addView(Ui.hspace(this, 8));
@@ -336,16 +336,16 @@ public class MatchActivity extends Activity {
         for (String[] s : detail.stats) {
             LinearLayout row = Ui.col(this);
             row.setPadding(T.dp(this, 12), T.dp(this, 10), T.dp(this, 12), T.dp(this, 10));
-            row.setBackground(T.round(T.SURFACE, T.R_SM, this));
+            row.setBackground(T.round(T.CARD, 16, this));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.bottomMargin = T.dp(this, 6);
             row.setLayoutParams(lp);
             LinearLayout line = Ui.row(this);
-            line.addView(Ui.text(this, s[1], 12f, T.TEXT, T.W_BOLD));
+            line.addView(Ui.text(this, s[1], 12f, T.INK, T.W_BOLD));
             line.addView(Ui.flex(this));
-            line.addView(Ui.text(this, s[0], 11.5f, T.TEXT_MUTE, T.W_MED));
+            line.addView(Ui.text(this, s[0], 11.5f, T.INK_MUTE, T.W_MED));
             line.addView(Ui.flex(this));
-            line.addView(Ui.text(this, s[2], 12f, T.TEXT, T.W_BOLD));
+            line.addView(Ui.text(this, s[2], 12f, T.INK, T.W_BOLD));
             row.addView(line);
             parent.addView(row);
         }
@@ -364,13 +364,13 @@ public class MatchActivity extends Activity {
     private View infoRow(String label, String value) {
         LinearLayout row = Ui.row(this);
         row.setPadding(T.dp(this, 14), T.dp(this, 12), T.dp(this, 14), T.dp(this, 12));
-        row.setBackground(T.round(T.SURFACE, T.R_SM, this));
+        row.setBackground(T.round(T.CARD, 16, this));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = T.dp(this, 6);
         row.setLayoutParams(lp);
-        row.addView(Ui.text(this, label, 12f, T.TEXT_MUTE, T.W_MED));
+        row.addView(Ui.text(this, label, 12f, T.INK_MUTE, T.W_MED));
         row.addView(Ui.flex(this));
-        row.addView(Ui.text(this, value == null || value.length() == 0 ? "مش متاح" : value, 12.5f, T.TEXT, T.W_MED));
+        row.addView(Ui.text(this, value == null || value.length() == 0 ? "مش متاح" : value, 12.5f, T.INK, T.W_BOLD));
         return row;
     }
 }
