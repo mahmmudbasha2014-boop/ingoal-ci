@@ -509,38 +509,39 @@ public class HomeView {
     }
 
     private View sliderCard(Context c, final Api.News n) {
-        FrameLayout card = new FrameLayout(c);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(T.dp(c, 268), T.dp(c, 168));
-        card.setLayoutParams(lp);
-        GradientDrawable base = new GradientDrawable();
-        base.setColor(T.SURFACE2);
-        base.setCornerRadius(T.dpf(c, T.R_MD));
-        card.setBackground(base);
+        LinearLayout card = Ui.col(c);
+        card.setBackground(T.pressable(T.round(T.CARD, T.R_CARD, c), 0x1A000000));
+        card.setElevation(T.dpf(c, 1.5f));
         card.setClipToOutline(true);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(T.dp(c, 250), ViewGroup.LayoutParams.WRAP_CONTENT);
+        card.setLayoutParams(lp);
 
+        FrameLayout pic = new FrameLayout(c);
+        pic.setBackgroundColor(T.CARD_SOFT);
         ImageView img = new ImageView(c);
         img.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        card.addView(img, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        fillImage(img, n, T.R_MD);
+        pic.addView(img, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        fillImage(img, n, 0);
+        card.addView(pic, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, T.dp(c, 140)));
 
-        View scrim = new View(c);
-        scrim.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
-                new int[]{0xEE0B0614, 0x880B0614, 0x220B0614}));
-        card.addView(scrim, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        TextView chip = Ui.text(c, n.source, 9.5f, T.INK, T.W_BOLD);
+        chip.setPadding(T.dp(c, 8), T.dp(c, 3), T.dp(c, 8), T.dp(c, 3));
+        chip.setBackground(T.round(T.GOLD, 9, c));
+        FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        clp.gravity = Gravity.BOTTOM | Gravity.RIGHT;
+        clp.setMargins(0, 0, T.dp(c, 8), T.dp(c, 8));
+        pic.addView(chip, clp);
 
-        LinearLayout text = Ui.col(c);
-        text.setPadding(T.dp(c, 12), T.dp(c, 12), T.dp(c, 12), T.dp(c, 12));
-        FrameLayout.LayoutParams tlp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        tlp.gravity = Gravity.BOTTOM;
-        card.addView(text, tlp);
-
-        TextView src = Ui.text(c, n.source, 10f, T.GOLD, T.W_BOLD);
-        text.addView(src);
-        text.addView(Ui.space(c, 4));
-        TextView title = Ui.text(c, n.title, 13.5f, T.TEXT, T.W_BOLD);
-        title.setMaxLines(2);
+        LinearLayout body = Ui.col(c);
+        body.setPadding(T.dp(c, 10), T.dp(c, 9), T.dp(c, 10), T.dp(c, 11));
+        TextView title = Ui.text(c, n.title, 12.5f, T.INK, T.W_BOLD);
+        title.setMaxLines(3);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        text.addView(title);
+        body.addView(title);
+        body.addView(Ui.space(c, 5));
+        String ago = Ui2.ago(n.time);
+        body.addView(Ui.text(c, "الآن".equals(ago) ? "" : ago, 9.5f, T.INK_DIM, T.W_REG));
+        card.addView(body);
 
         card.setOnClickListener(v -> openArticle(n));
         return card;
