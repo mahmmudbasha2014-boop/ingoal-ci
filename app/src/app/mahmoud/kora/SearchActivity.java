@@ -3,6 +3,7 @@ package app.mahmoud.kora;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -38,13 +39,17 @@ public class SearchActivity extends Activity {
         root.setBackgroundColor(T.PAGE);
 
         LinearLayout bar = Ui.row(this);
-        bar.setPadding(T.dp(this, 12), Ui.statusBarHeight(this) + T.dp(this, 8), T.dp(this, 12), T.dp(this, 8));
+        GradientDrawable hg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0xFF2E1A4E, 0xFF22123A});
+        bar.setBackground(hg);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(T.dp(this, 12), Ui.statusBarHeight(this) + T.dp(this, 8), T.dp(this, 12), T.dp(this, 10));
         bar.addView(Ui.iconButton(this, R.drawable.ic_back, 38, this::finish));
 
         input = new EditText(this);
         input.setHint("دوّر على فريق أو بطولة");
         input.setHintTextColor(T.INK_MUTE);
-        input.setTextColor(T.TEXT);
+        input.setTextColor(T.INK);
         input.setTextSize(14f);
         input.setTypeface(T.font(this, T.W_MED));
         input.setSingleLine(true);
