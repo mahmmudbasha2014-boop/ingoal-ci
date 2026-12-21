@@ -111,6 +111,17 @@ public final class Api {
         public boolean home;
     }
 
+    /** One team's confirmed XI, as ESPN publishes it in the hour before kickoff. */
+    public static final class Side {
+        public String team = "", formation = "";
+        public List<Player> starters = new ArrayList<>();
+        public List<Player> bench = new ArrayList<>();
+    }
+
+    public static final class Lineups {
+        public Side home = new Side(), away = new Side();
+    }
+
     public static final class Detail {
         public Match m;
         public String venue = "", referee = "", round = "", tv = "", attendance = "";
@@ -997,6 +1008,110 @@ public final class Api {
         java.util.Map<String, String> h = new java.util.HashMap<>();
         h.put("User-Agent", DESKTOP_UA);
         return h;
+    }
+
+
+    // ---- confirmed lineups (ESPN publishes them in the hour before kickoff) --
+    private static String espnLeague(int compId) {
+        switch (compId) {
+            case 7: return "eng.1";
+            case 11: return "esp.1";
+            case 17: return "ita.1";
+            case 25: return "ger.1";
+            case 35: return "fra.1";
+            case 73: return "por.1";
+            case 57: return "ned.1";
+            case 78: return "tur.1";
+            case 572: return "uefa.champions";
+            case 573: return "uefa.europa";
+            case 7685: return "uefa.europa.conf";
+            case 649: return "ksa.1";
+            default: return null;
+        }
+    }
+
+    /**
+     * The starting eleven, when the source has published it. ESPN carries European leagues only, so an
+     * Egyptian match returns null and the caller leaves the tab out rather than listing names with no
+     * idea who starts.
+     */
+    public static Lineups lineups(Match m, boolean force) {
+        String league = espnLeague(m.compId);
+        if (league == null || m == null) return null;
+        try {
+            SimpleDateFormat f = new SimpleDateFormat("yyyyMMdd", Locale.US);
+            f.setTimeZone(CAIRO);
+            String day = f.format(new Date(m.kickoff));
+            String board = String.format(Locale.US,
+                    "https://site.api.espn.com/apis/site/v2/sports/soccer/%s/scoreboard?dates=%s", league, day);
+            String body = force ? Net.get(board) : Net.cached(board, 5 * 60_000L);
+            if (body == null) body = Net.get(board);
+            JSONArray events = new JSONObject(body).optJSONArray("events");
+            if (events == null) return null;
+            String eventId = null;
+            for (int i = 0; i < events.length(); i++) {
+                JSONObject e = events.optJSONObject(i);
+                if (e == null) continue;
+                String name = e.optString("name", "");
+                String home = m.home == null ? "" : m.home, away = m.away == null ? "" : m.away;
+                if (name.contains(home) || name.contains(away)) { eventId = e.optString("id"); break; }
+                JSONObject comp = e.optJSONArray("competitions") != null && e.optJSONArray("competitions").length() > 0
+                        ? e.optJSONArray("competitions").optJSONObject(0) : null;
+                if (comp == null) continue;
+                JSONArray cs = comp.optJSONArray("competitors");
+                if (cs == null || cs.length() < 2) continue;
+                JSONObject t0 = cs.optJSONObject(0).optJSONObject("team");
+                JSONObject t1 = cs.optJSONObject(1).optJSONObject("team");
+                String a = t0 == null ? "" : t0.optString("displayName", "");
+                String b = t1 == null ? "" : t1.optString("displayName", "");
+                if (sameTeam(a, home) || sameTeam(b, home) || sameTeam(a, away) || sameTeam(b, away)) {
+                    eventId = e.optString("id");
+                    break;
+                }
+            }
+            if (eventId == null) return null;
+            String sum = String.format(Locale.US,
+                    "https://site.api.espn.com/apis/site/v2/sports/soccer/%s/summary?event=%s", league, eventId);
+            String sb = force ? Net.get(sum) : Net.cached(sum, 5 * 60_000L);
+            if (sb == null) sb = Net.get(sum);
+            JSONArray rosters = new JSONObject(sb).optJSONArray("rosters");
+            if (rosters == null || rosters.length() < 2) return null;
+            Lineups out = new Lineups();
+            out.home = side(rosters.optJSONObject(0));
+            out.away = side(rosters.optJSONObject(1));
+            if (out.home.starters.isEmpty() && out.away.starters.isEmpty()) return null;
+            return out;
+        } catch (Exception e) {
+            android.util.Log.w("Kora", "lineups failed: " + e);
+            return null;
+        }
+    }
+
+    private static boolean sameTeam(String a, String b) {
+        if (a == null || b == null || a.length() == 0 || b.length() == 0) return false;
+        String x = foldName(a), y = foldName(b);
+        return x.contains(y) || y.contains(x);
+    }
+
+    private static Side side(JSONObject r) {
+        Side s = new Side();
+        if (r == null) return s;
+        JSONObject team = r.optJSONObject("team");
+        s.team = team != null ? team.optString("displayName", "") : "";
+        s.formation = r.optString("formation", "");
+        JSONArray roster = r.optJSONArray("roster");
+        if (roster == null) return s;
+        for (int i = 0; i < roster.length(); i++) {
+            JSONObject o = roster.optJSONObject(i);
+            if (o == null) continue;
+            Player p = new Player();
+            p.name = o.optString("displayName", "");
+            JSONObject ath = o.optJSONObject("athlete");
+            if (ath != null && ath.optString("displayName", "").length() > 0) p.name = ath.optString("displayName");
+            p.number = o.optString("jersey", "");
+            if (o.optBoolean("starter", false)) s.starters.add(p); else s.bench.add(p);
+        }
+        return s;
     }
 
     public static List<Transfer> transfers(boolean force) throws Exception {

@@ -27,6 +27,7 @@ public class MatchActivity extends Activity {
     private int tabIndex = 0;
     private LinearLayout tabRow;
     private final String[] TABS = {"الأحداث", "التشكيل", "الأرقام", "المعلومات"};
+    private Api.Lineups lineups;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -93,6 +94,7 @@ public class MatchActivity extends Activity {
         Bg.run(() -> {
             try {
                 final Api.Detail d = Api.detail(gameId, true);
+                final Api.Lineups lu = Api.lineups(d.m, true);
                 if (d.tv == null || d.tv.trim().length() == 0) {
                     // FilGoal is the only source that names the Arabic broadcaster, so the channel comes from there
                     try {
@@ -107,6 +109,7 @@ public class MatchActivity extends Activity {
                 }
                 Bg.ui(() -> {
                     detail = d;
+                    lineups = lu;
                     title.setText(d.m.compName);
                     render();
                 });
@@ -198,6 +201,7 @@ public class MatchActivity extends Activity {
         tabRow.setPadding(T.dp(this, 16), T.dp(this, 6), T.dp(this, 16), T.dp(this, 10));
         for (int i = 0; i < TABS.length; i++) {
             final int idx = i;
+            if (i == 1 && lineups == null) continue;
             boolean on = tabIndex == i;
             TextView t = Ui.text(this, TABS[i], 12.5f, on ? T.BG : T.INK_DIM, on ? T.W_BOLD : T.W_MED);
             t.setGravity(Gravity.CENTER);
@@ -209,7 +213,7 @@ public class MatchActivity extends Activity {
                 render();
             });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            lp.setMarginEnd(i < TABS.length - 1 ? T.dp(this, 6) : 0);
+            lp.setMarginEnd(T.dp(this, 6));
             tabRow.addView(t, lp);
         }
         body.addView(tabRow);
@@ -315,6 +319,12 @@ public class MatchActivity extends Activity {
     }
 
     private void lineupsTab(LinearLayout parent) {
+        if (lineups != null) {
+            parent.addView(xiBlock(lineups.home, detail.m.homeColor));
+            parent.addView(Ui.space(this, 10));
+            parent.addView(xiBlock(lineups.away, detail.m.awayColor));
+            return;
+        }
         if (detail.homeSquad.isEmpty() && detail.awaySquad.isEmpty()) {
             parent.addView(Ui.empty(this, "التشكيل مش متاح", detail.lineupNote != null && detail.lineupNote.length() > 0 ? detail.lineupNote : "بيظهر قبل الماتش بساعة عادة", null, null));
             return;
@@ -322,6 +332,49 @@ public class MatchActivity extends Activity {
         parent.addView(squadBlock(detail.m.home, detail.m.homeSlug, detail.m.homeColor, detail.homeSquad));
         parent.addView(Ui.space(this, 10));
         parent.addView(squadBlock(detail.m.away, detail.m.awaySlug, detail.m.awayColor, detail.awaySquad));
+    }
+
+    /** A confirmed XI: the shape first, then the eleven, then the bench. */
+    private View xiBlock(Api.Side side, String color) {
+        LinearLayout card = Ui.col(this);
+        card.setPadding(T.dp(this, 14), T.dp(this, 12), T.dp(this, 14), T.dp(this, 12));
+        card.setBackground(T.round(T.CARD, 18, this));
+        LinearLayout head = Ui.row(this);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.addView(Crests.view(this, side.team, "", color, 26));
+        head.addView(Ui.hspace(this, 8));
+        head.addView(Ui.text(this, side.team, 13.5f, T.INK, T.W_BOLD));
+        head.addView(Ui.flex(this));
+        if (side.formation != null && side.formation.length() > 0) {
+            TextView f = Ui.text(this, side.formation, 11f, T.GOLD_DEEP, T.W_BOLD);
+            f.setBackground(T.round(0x1AF5C451, 10, this));
+            f.setPadding(T.dp(this, 8), T.dp(this, 3), T.dp(this, 8), T.dp(this, 3));
+            head.addView(f);
+        }
+        card.addView(head);
+        card.addView(Ui.space(this, 8));
+        for (Api.Player p : side.starters) card.addView(playerRow(p, true));
+        if (!side.bench.isEmpty()) {
+            card.addView(Ui.space(this, 6));
+            card.addView(Ui.text(this, "البدلاء", 11f, T.INK_MUTE, T.W_MED));
+            card.addView(Ui.space(this, 4));
+            for (Api.Player p : side.bench) card.addView(playerRow(p, false));
+        }
+        return card;
+    }
+
+    private View playerRow(Api.Player p, boolean starter) {
+        LinearLayout row = Ui.row(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, T.dp(this, 4), 0, T.dp(this, 4));
+        TextView num = Ui.text(this, p.number == null || p.number.length() == 0 ? "-" : p.number, 10.5f,
+                starter ? T.GOLD_DEEP : T.INK_MUTE, T.W_BOLD);
+        num.setGravity(Gravity.CENTER);
+        num.setWidth(T.dp(this, 22));
+        row.addView(num);
+        row.addView(Ui.hspace(this, 8));
+        row.addView(Ui.text(this, p.name, 12.5f, starter ? T.INK : T.INK_DIM, starter ? T.W_MED : T.W_REG));
+        return row;
     }
 
     private View squadBlock(String team, String slug, String color, List<Api.Player> squad) {
