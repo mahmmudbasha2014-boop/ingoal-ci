@@ -379,7 +379,10 @@ public class MatchActivity extends Activity {
     /** Adds the row only when the source actually gave a value; an empty field is left out, not filled with a stand-in. */
     private void addInfo(android.widget.LinearLayout parent, String label, String value) {
         if (value == null || value.trim().length() == 0) return;
-        parent.addView(infoRow(label, value.trim()));
+        String v = value.trim();
+        // some feeds send the round name as "الجولة", which would print the label twice
+        if (Api.foldName(v).equals(Api.foldName(label))) return;
+        parent.addView(infoRow(label, v));
     }
 
     private View infoRow(String label, String value) {
