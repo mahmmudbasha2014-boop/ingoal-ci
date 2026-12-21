@@ -240,6 +240,15 @@ public final class Crests {
         });
     }
 
+    private static String refererFor(String url) {
+        try {
+            java.net.URI u = java.net.URI.create(url);
+            return u.getScheme() + "://" + u.getHost() + "/";
+        } catch (Exception e) {
+            return "https://www.youm7.com/";
+        }
+    }
+
     private static Bitmap fetch(String url, String key) {
         Bitmap cached = cache.get(key);
         if (cached != null) return cached;
@@ -257,6 +266,13 @@ public final class Crests {
             c.setConnectTimeout(10000);
             c.setReadTimeout(14000);
             c.setRequestProperty("User-Agent", Net.UA);
+            c.setRequestProperty("Accept", "image/*,*/*;q=0.8");
+            c.setRequestProperty("Referer", refererFor(url));
+            int code = c.getResponseCode();
+            if (code >= 400) {
+                android.util.Log.w("Kora", "img HTTP " + code + " " + url);
+                return null;
+            }
             InputStream in = c.getInputStream();
             FileOutputStream out = new FileOutputStream(f);
             byte[] buf = new byte[8192];
@@ -273,6 +289,7 @@ public final class Crests {
             cache.put(key, b);
             return b;
         } catch (Exception e) {
+            android.util.Log.w("Kora", "img fail " + e + " " + url);
             return null;
         }
     }

@@ -509,6 +509,9 @@ public final class Api {
             }
         }
         List<News> merged = dedupe(out);
+        int withImg = 0;
+        for (News n : merged) if (n.image != null && n.image.length() > 0) withImg++;
+        android.util.Log.i("Kora", "news items=" + merged.size() + " withImage=" + withImg);
         List<News> ordered = new ArrayList<>();
         for (News n : merged) if (n.image != null && n.image.length() > 0) ordered.add(n);
         for (News n : merged) if (n.image == null || n.image.length() == 0) ordered.add(n);
