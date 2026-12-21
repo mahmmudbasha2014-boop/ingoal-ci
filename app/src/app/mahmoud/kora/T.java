@@ -42,6 +42,11 @@ public final class T {
     public static final int LEAGUE_LABEL = 0xFF7C6E96;
     public static final int R_CARD = 22;
 
+    // Light page under a dark header, the way FilGoal lays out every content screen.
+    public static final int PAGE = 0xFFF3F3F4;
+    public static final int PAGE_ALT = 0xFFECECEE;
+    public static final int LINE = 0xFFE3E3E6;
+
     // ---- type ---------------------------------------------------------------
     private static Typeface regular, medium, bold, black;
 

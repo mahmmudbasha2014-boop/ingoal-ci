@@ -76,25 +76,22 @@ public final class Ui {
     /** Gold section header with a short accent bar, the app's recurring rhythm. */
     public static LinearLayout sectionHeader(Context c, String title, String action) {
         LinearLayout wrap = col(c);
-        wrap.setPadding(T.dp(c, 16), T.dp(c, 18), T.dp(c, 16), T.dp(c, 8));
+        wrap.setPadding(T.dp(c, 18), T.dp(c, 18), T.dp(c, 18), T.dp(c, 8));
 
-        LinearLayout card = row(c);
-        card.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        card.setPadding(T.dp(c, 14), T.dp(c, 10), T.dp(c, 14), T.dp(c, 10));
-        card.setBackground(T.round(T.CARD, 16, c));
-        card.setElevation(T.dpf(c, 1f));
-        card.addView(text(c, title, 15f, T.INK, T.W_BOLD));
-        card.addView(flex(c));
+        LinearLayout row = row(c);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.addView(text(c, title, 16f, T.INK, T.W_BOLD));
+        row.addView(flex(c));
         if (action != null) {
             TextView a = text(c, action, 11.5f, T.GOLD_DEEP, T.W_MED);
-            a.setPadding(T.dp(c, 8), T.dp(c, 4), T.dp(c, 4), T.dp(c, 4));
-            card.addView(a);
+            a.setPadding(T.dp(c, 8), T.dp(c, 4), 0, T.dp(c, 4));
+            row.addView(a);
         }
-        wrap.addView(card);
+        wrap.addView(row);
 
         View rule = new View(c);
         rule.setBackgroundColor(T.GOLD);
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(T.dp(c, 40), T.dp(c, 3));
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(T.dp(c, 34), T.dp(c, 3));
         rlp.topMargin = T.dp(c, 6);
         wrap.addView(rule, rlp);
         return wrap;

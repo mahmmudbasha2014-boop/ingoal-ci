@@ -39,7 +39,7 @@ public class MatchesView {
         chips.setPadding(T.dp(c, 16), T.dp(c, 8), T.dp(c, 16), T.dp(c, 4));
         root.addView(chips);
 
-        meta = Ui.text(c, "", 11f, T.TEXT_MUTE, T.W_REG);
+        meta = Ui.text(c, "", 11f, T.INK_MUTE, T.W_REG);
         meta.setPadding(T.dp(c, 18), 0, T.dp(c, 18), T.dp(c, 6));
         root.addView(meta);
 
@@ -76,11 +76,11 @@ public class MatchesView {
             cell.setGravity(Gravity.CENTER);
             cell.setPadding(0, T.dp(c, 6), 0, T.dp(c, 6));
             cell.setBackground(on ? T.pressableGradient(T.GOLD, T.GOLD_DEEP, 14, c)
-                    : T.pressable(T.round(0x14FFFFFF, 14, c), 0x1FFFFFFF));
+                    : T.pressable(T.round(T.CARD, 14, c), 0x1A000000));
             String label = d == 0 ? "اليوم" : WEEK[dow];
-            cell.addView(Ui.text(c, label, 9.5f, on ? T.BG : T.TEXT_MUTE, T.W_REG));
+            cell.addView(Ui.text(c, label, 9.5f, on ? T.BG : T.INK_MUTE, T.W_REG));
             cell.addView(Ui.space(c, 2));
-            TextView num = Ui.text(c, String.valueOf(cal.get(java.util.Calendar.DAY_OF_MONTH)), 15f, on ? T.BG : T.TEXT, T.W_BOLD);
+            TextView num = Ui.text(c, String.valueOf(cal.get(java.util.Calendar.DAY_OF_MONTH)), 15f, on ? T.BG : T.INK, T.W_BOLD);
             num.setGravity(Gravity.CENTER);
             cell.addView(num);
             cell.setOnClickListener(v -> {
@@ -210,7 +210,7 @@ public class MatchesView {
             if (o instanceof String) {
                 LinearLayout head = Ui.col(c);
                 head.setPadding(T.dp(c, 8), T.dp(c, 14), T.dp(c, 8), T.dp(c, 8));
-                TextView title = Ui.text(c, (String) o, 12f, T.LEAGUE_LABEL, T.W_MED);
+                TextView title = Ui.text(c, (String) o, 12f, T.INK_MUTE, T.W_MED);
                 title.setGravity(Gravity.CENTER);
                 head.addView(title);
                 return head;

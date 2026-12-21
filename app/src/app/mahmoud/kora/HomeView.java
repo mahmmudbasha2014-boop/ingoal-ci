@@ -59,7 +59,7 @@ public class HomeView {
         newsHolder = Ui.col(c);
         body.addView(newsHolder);
 
-        updated = Ui.text(c, "", 11f, T.TEXT_MUTE, T.W_REG);
+        updated = Ui.text(c, "", 11f, T.INK_MUTE, T.W_REG);
         LinearLayout foot = Ui.col(c);
         foot.setGravity(Gravity.CENTER);
         foot.setPadding(0, T.dp(c, 18), 0, T.dp(c, 28));
@@ -472,7 +472,7 @@ public class HomeView {
     private View liveCard(Context c, final Api.Match m) {
         LinearLayout card = Ui.col(c);
         card.setPadding(T.dp(c, 14), T.dp(c, 12), T.dp(c, 14), T.dp(c, 12));
-        card.setBackground(T.pressable(T.round(T.SURFACE, T.R_MD, T.STROKE, 1, c), 0x22FFFFFF));
+        card.setBackground(T.pressable(T.round(T.CARD, T.R_MD, c), 0x1A000000));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(T.dp(c, 210), ViewGroup.LayoutParams.WRAP_CONTENT);
         card.setLayoutParams(lp);
         card.setOnClickListener(v -> act.openMatch(m.id));
@@ -481,14 +481,14 @@ public class HomeView {
         LinearLayout top = Ui.row(c);
         top.addView(Ui.pill(c, "● " + (m.minute.length() == 0 ? "مباشر" : m.minute), Color.WHITE, T.LIVE));
         top.addView(Ui.hspace(c, 6));
-        TextView comp = Ui.text(c, m.compName, 10.5f, T.TEXT_MUTE, T.W_REG);
+        TextView comp = Ui.text(c, m.compName, 10.5f, T.INK_MUTE, T.W_REG);
         top.addView(comp);
         card.addView(top);
         card.addView(Ui.space(c, 10));
 
         LinearLayout line = Ui.row(c);
         line.addView(Crests.view(c, m.home, m.homeSlug, m.homeColor, 26));
-        TextView hn = Ui.text(c, m.home, 12f, T.TEXT, T.W_MED);
+        TextView hn = Ui.text(c, m.home, 12f, T.INK, T.W_MED);
         hn.setSingleLine(true);
         hn.setEllipsize(android.text.TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
@@ -497,7 +497,7 @@ public class HomeView {
         TextView sc = Ui.text(c, (m.hs >= 0 ? m.hs : 0) + " - " + (m.as >= 0 ? m.as : 0), 15f, T.GOLD, T.W_BLACK);
         sc.setPadding(T.dp(c, 8), 0, T.dp(c, 8), 0);
         line.addView(sc);
-        TextView an = Ui.text(c, m.away, 12f, T.TEXT, T.W_MED);
+        TextView an = Ui.text(c, m.away, 12f, T.INK, T.W_MED);
         an.setSingleLine(true);
         an.setEllipsize(android.text.TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);

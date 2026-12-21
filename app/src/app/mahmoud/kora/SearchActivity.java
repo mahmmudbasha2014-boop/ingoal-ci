@@ -32,10 +32,10 @@ public class SearchActivity extends Activity {
         super.onCreate(b);
         Net.init(this);
         Crests.init(this);
-        getWindow().setStatusBarColor(T.BG);
+        getWindow().setStatusBarColor(0xFF2A1745);
 
         LinearLayout root = Ui.col(this);
-        root.setBackgroundColor(T.BG);
+        root.setBackgroundColor(T.PAGE);
 
         LinearLayout bar = Ui.row(this);
         bar.setPadding(T.dp(this, 12), Ui.statusBarHeight(this) + T.dp(this, 8), T.dp(this, 12), T.dp(this, 8));
@@ -43,12 +43,12 @@ public class SearchActivity extends Activity {
 
         input = new EditText(this);
         input.setHint("دوّر على فريق أو بطولة");
-        input.setHintTextColor(T.TEXT_MUTE);
+        input.setHintTextColor(T.INK_MUTE);
         input.setTextColor(T.TEXT);
         input.setTextSize(14f);
         input.setTypeface(T.font(this, T.W_MED));
         input.setSingleLine(true);
-        input.setBackground(T.round(T.SURFACE, 16, this));
+        input.setBackground(T.round(T.CARD, 16, this));
         input.setPadding(T.dp(this, 14), T.dp(this, 8), T.dp(this, 14), T.dp(this, 8));
         input.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
@@ -101,7 +101,7 @@ public class SearchActivity extends Activity {
 
     private void show(String q) {
         results.removeAllViews();
-        results.addView(Ui.text(this, q.length() == 0 ? "البطولات" : "النتايج", 12f, T.TEXT_MUTE, T.W_BOLD));
+        results.addView(Ui.text(this, q.length() == 0 ? "البطولات" : "النتايج", 12f, T.INK_MUTE, T.W_BOLD));
         results.addView(Ui.space(this, 8));
 
         int hits = 0;
@@ -114,7 +114,7 @@ public class SearchActivity extends Activity {
         }
         if (q.length() > 0) {
             results.addView(Ui.space(this, 10));
-            results.addView(Ui.text(this, "الفرق", 12f, T.TEXT_MUTE, T.W_BOLD));
+            results.addView(Ui.text(this, "الفرق", 12f, T.INK_MUTE, T.W_BOLD));
             results.addView(Ui.space(this, 8));
             for (Map.Entry<String, String[]> e : teams.entrySet()) {
                 if (!e.getKey().contains(q)) continue;
@@ -129,12 +129,12 @@ public class SearchActivity extends Activity {
     private View compRow(final Api.Comp comp) {
         LinearLayout row = Ui.row(this);
         row.setPadding(T.dp(this, 14), T.dp(this, 12), T.dp(this, 14), T.dp(this, 12));
-        row.setBackground(T.pressable(T.round(T.SURFACE, T.R_MD, T.STROKE, 1, this), 0x22FFFFFF));
+        row.setBackground(T.pressable(T.round(T.CARD, T.R_MD, this), 0x22FFFFFF));
         row.addView(Ui.icon(this, R.drawable.ic_trophy, T.GOLD, 20, 0));
         row.addView(Ui.hspace(this, 10));
-        row.addView(Ui.text(this, comp.name, 13f, T.TEXT, T.W_MED));
+        row.addView(Ui.text(this, comp.name, 13f, T.INK, T.W_MED));
         row.addView(Ui.flex(this));
-        row.addView(Ui.text(this, comp.group, 10.5f, T.TEXT_MUTE, T.W_REG));
+        row.addView(Ui.text(this, comp.group, 10.5f, T.INK_MUTE, T.W_REG));
         row.setOnClickListener(v -> {
             Intent i = new Intent(this, MainActivity.class);
             i.putExtra("tab", MainActivity.TAB_TABLE);
@@ -148,12 +148,12 @@ public class SearchActivity extends Activity {
     private View teamRow(final String name, final String slug, final String color) {
         LinearLayout row = Ui.row(this);
         row.setPadding(T.dp(this, 14), T.dp(this, 10), T.dp(this, 14), T.dp(this, 10));
-        row.setBackground(T.pressable(T.round(T.SURFACE, T.R_MD, T.STROKE, 1, this), 0x22FFFFFF));
+        row.setBackground(T.pressable(T.round(T.CARD, T.R_MD, this), 0x22FFFFFF));
         row.addView(Crests.view(this, name, slug, color, 26));
         row.addView(Ui.hspace(this, 10));
-        row.addView(Ui.text(this, name, 13f, T.TEXT, T.W_MED));
+        row.addView(Ui.text(this, name, 13f, T.INK, T.W_MED));
         row.addView(Ui.flex(this));
-        row.addView(Ui.icon(this, R.drawable.ic_chevron, T.TEXT_MUTE, 16, 0));
+        row.addView(Ui.icon(this, R.drawable.ic_chevron, T.INK_MUTE, 16, 0));
         row.setOnClickListener(v -> {
             Intent i = new Intent(this, TeamActivity.class);
             i.putExtra("name", name);

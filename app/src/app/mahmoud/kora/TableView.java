@@ -41,7 +41,7 @@ public class TableView {
         chipScroll.addView(chips);
         root.addView(chipScroll);
 
-        meta = Ui.text(c, "", 11f, T.TEXT_MUTE, T.W_REG);
+        meta = Ui.text(c, "", 11f, T.INK_MUTE, T.W_REG);
         meta.setPadding(T.dp(c, 18), 0, T.dp(c, 18), T.dp(c, 6));
         root.addView(meta);
 
@@ -69,10 +69,10 @@ public class TableView {
         for (final Api.Comp comp : Api.COMPS) {
             if (!comp.table) continue;
             boolean on = comp.id == compId;
-            TextView chip = Ui.text(c, comp.name, 12.5f, on ? T.BG : T.TEXT_DIM, on ? T.W_BOLD : T.W_MED);
+            TextView chip = Ui.text(c, comp.name, 12.5f, on ? T.BG : T.INK_DIM, on ? T.W_BOLD : T.W_MED);
             chip.setPadding(T.dp(c, 14), T.dp(c, 7), T.dp(c, 14), T.dp(c, 7));
             chip.setBackground(on ? T.pressableGradient(T.GOLD, T.GOLD_DEEP, 15, c)
-                    : T.pressable(T.round(0x14FFFFFF, 15, c), 0x22FFFFFF));
+                    : T.pressable(T.round(T.CARD, 15, c), 0x1A000000));
             chip.setOnClickListener(v -> {
                 if (compId == comp.id) return;
                 compId = comp.id;

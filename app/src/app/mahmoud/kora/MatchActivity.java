@@ -34,10 +34,10 @@ public class MatchActivity extends Activity {
         Net.init(this);
         Crests.init(this);
         gameId = getIntent().getLongExtra("gameId", 0);
-        getWindow().setStatusBarColor(T.BG);
+        getWindow().setStatusBarColor(0xFF2A1745);
 
         LinearLayout root = Ui.col(this);
-        root.setBackgroundColor(T.BG);
+        root.setBackgroundColor(T.PAGE);
         root.addView(header());
 
         scroll = Ui.scroll(this);
@@ -53,7 +53,10 @@ public class MatchActivity extends Activity {
 
     private View header() {
         LinearLayout bar = Ui.row(this);
-        bar.setPadding(T.dp(this, 12), Ui.statusBarHeight(this) + T.dp(this, 8), T.dp(this, 12), T.dp(this, 8));
+        GradientDrawable hg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0xFF2E1A4E, 0xFF22123A});
+        bar.setBackground(hg);
+        bar.setPadding(T.dp(this, 12), Ui.statusBarHeight(this) + T.dp(this, 8), T.dp(this, 12), T.dp(this, 10));
         FrameLayout back = Ui.iconButton(this, R.drawable.ic_back, 38, this::finish);
         bar.addView(back);
         title = Ui.text(this, "الماتش", 14f, T.TEXT, T.W_BOLD);
@@ -180,11 +183,11 @@ public class MatchActivity extends Activity {
         for (int i = 0; i < TABS.length; i++) {
             final int idx = i;
             boolean on = tabIndex == i;
-            TextView t = Ui.text(this, TABS[i], 12.5f, on ? T.BG : T.TEXT_DIM, on ? T.W_BOLD : T.W_MED);
+            TextView t = Ui.text(this, TABS[i], 12.5f, on ? T.BG : T.INK_DIM, on ? T.W_BOLD : T.W_MED);
             t.setGravity(Gravity.CENTER);
             t.setPadding(T.dp(this, 10), T.dp(this, 8), T.dp(this, 10), T.dp(this, 8));
             t.setBackground(on ? T.pressableGradient(T.GOLD, T.GOLD_DEEP, 14, this)
-                    : T.pressable(T.round(0x14FFFFFF, 14, this), 0x22FFFFFF));
+                    : T.pressable(T.round(T.CARD, 14, this), 0x1A000000));
             t.setOnClickListener(v -> {
                 tabIndex = idx;
                 render();

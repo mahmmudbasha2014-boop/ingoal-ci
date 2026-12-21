@@ -47,8 +47,8 @@ public class MainActivity extends Activity {
             Net.hostOverride = "kora-offline-test.invalid";
         }
         Crests.init(this);
-        getWindow().setStatusBarColor(T.BG);
-        getWindow().setNavigationBarColor(T.BG2);
+        getWindow().setStatusBarColor(0xFF2A1745);
+        getWindow().setNavigationBarColor(T.PAGE);
         if (android.os.Build.VERSION.SDK_INT >= 23) {
             getWindow().getDecorView().setSystemUiVisibility(0);
         }
@@ -62,19 +62,14 @@ public class MainActivity extends Activity {
 
     private View build() {
         LinearLayout root = Ui.col(this);
-        root.setBackgroundColor(T.BG);
+        root.setBackgroundColor(T.PAGE);
 
-        // backdrop wash behind the header
         FrameLayout outer = new FrameLayout(this);
-        View wash = new View(this);
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0xFF2A1846, 0xFF170E27, T.BG});
-        wash.setBackground(g);
-        outer.addView(wash, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, T.dp(this, 260)));
 
         root.addView(topBar(), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         content = new FrameLayout(this);
+        content.setBackgroundColor(T.PAGE);
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
         content.setLayoutParams(clp);
         root.addView(content);
@@ -86,7 +81,10 @@ public class MainActivity extends Activity {
 
     private View topBar() {
         LinearLayout bar = Ui.col(this);
-        bar.setPadding(0, Ui.statusBarHeight(this) + T.dp(this, 6), 0, T.dp(this, 4));
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0xFF2E1A4E, 0xFF22123A});
+        bar.setBackground(g);
+        bar.setPadding(0, Ui.statusBarHeight(this) + T.dp(this, 6), 0, T.dp(this, 8));
 
         LinearLayout line = Ui.row(this);
         line.setGravity(Gravity.CENTER_VERTICAL);

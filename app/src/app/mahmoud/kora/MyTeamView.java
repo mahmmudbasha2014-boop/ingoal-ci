@@ -70,8 +70,8 @@ public class MyTeamView {
 
         LinearLayout head = Ui.col(c);
         head.setPadding(T.dp(c, 18), T.dp(c, 14), T.dp(c, 18), 0);
-        head.addView(Ui.text(c, "فريقي", 19f, T.TEXT, T.W_BLACK));
-        TextView sub = Ui.text(c, favs.isEmpty() ? "ضيف فرقك عشان تتابعها من هنا" : favs.size() + " فريق في المتابعة", 11.5f, T.TEXT_MUTE, T.W_REG);
+        head.addView(Ui.text(c, "فريقي", 19f, T.INK, T.W_BLACK));
+        TextView sub = Ui.text(c, favs.isEmpty() ? "ضيف فرقك عشان تتابعها من هنا" : favs.size() + " فريق في المتابعة", 11.5f, T.INK_MUTE, T.W_REG);
         sub.setPadding(0, T.dp(c, 4), 0, 0);
         head.addView(sub);
         body.addView(head);
@@ -89,19 +89,19 @@ public class MyTeamView {
         // alerts toggle
         LinearLayout alerts = Ui.row(c);
         alerts.setPadding(T.dp(c, 16), T.dp(c, 14), T.dp(c, 16), T.dp(c, 14));
-        alerts.setBackground(T.round(T.SURFACE, T.R_MD, T.STROKE, 1, c));
+        alerts.setBackground(T.round(T.CARD, T.R_MD, c));
         LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         alp.setMargins(T.dp(c, 16), T.dp(c, 8), T.dp(c, 16), T.dp(c, 8));
         alerts.setLayoutParams(alp);
         alerts.addView(Ui.icon(c, R.drawable.ic_bell, T.GOLD, 22, 0));
         alerts.addView(Ui.hspace(c, 10));
         LinearLayout texts = Ui.col(c);
-        texts.addView(Ui.text(c, "تنبيهات الأهداف", 13.5f, T.TEXT, T.W_BOLD));
-        texts.addView(Ui.text(c, Store.alerts(c) ? "شغالة لفرقك" : "مقفولة", 11f, T.TEXT_MUTE, T.W_REG));
+        texts.addView(Ui.text(c, "تنبيهات الأهداف", 13.5f, T.INK, T.W_BOLD));
+        texts.addView(Ui.text(c, Store.alerts(c) ? "شغالة لفرقك" : "مقفولة", 11f, T.INK_MUTE, T.W_REG));
         alerts.addView(texts);
         alerts.addView(Ui.flex(c));
         final boolean on = Store.alerts(c);
-        TextView toggle = Ui.text(c, on ? "قافل" : "شغّل", 12f, on ? T.TEXT_DIM : T.BG, T.W_BOLD);
+        TextView toggle = Ui.text(c, on ? "قافل" : "شغّل", 12f, on ? T.INK_DIM : T.BG, T.W_BOLD);
         toggle.setPadding(T.dp(c, 14), T.dp(c, 7), T.dp(c, 14), T.dp(c, 7));
         toggle.setBackground(on ? T.pressable(T.round(0x1AFFFFFF, 14, c), 0x22FFFFFF) : T.pressableGradient(T.GOLD, T.GOLD_DEEP, 14, c));
         toggle.setOnClickListener(v -> {
@@ -121,26 +121,26 @@ public class MyTeamView {
         // channel link
         LinearLayout vids = Ui.row(c);
         vids.setPadding(T.dp(c, 16), T.dp(c, 14), T.dp(c, 16), T.dp(c, 14));
-        vids.setBackground(T.pressable(T.round(T.SURFACE, T.R_MD, T.STROKE, 1, c), 0x22FFFFFF));
+        vids.setBackground(T.pressable(T.round(T.CARD, T.R_MD, c), 0x22FFFFFF));
         LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         vlp.setMargins(T.dp(c, 16), 0, T.dp(c, 16), T.dp(c, 8));
         vids.setLayoutParams(vlp);
         vids.addView(Ui.icon(c, R.drawable.ic_video, T.GOLD, 22, 0));
         vids.addView(Ui.hspace(c, 10));
         LinearLayout vt = Ui.col(c);
-        vt.addView(Ui.text(c, "نشرة الكورة على يوتيوب", 13.5f, T.TEXT, T.W_BOLD));
-        vt.addView(Ui.text(c, "ملخصات ونتائج كل يوم", 11f, T.TEXT_MUTE, T.W_REG));
+        vt.addView(Ui.text(c, "نشرة الكورة على يوتيوب", 13.5f, T.INK, T.W_BOLD));
+        vt.addView(Ui.text(c, "ملخصات ونتائج كل يوم", 11f, T.INK_MUTE, T.W_REG));
         vids.addView(vt);
         vids.addView(Ui.flex(c));
-        vids.addView(Ui.icon(c, R.drawable.ic_chevron, T.TEXT_MUTE, 18, 0));
+        vids.addView(Ui.icon(c, R.drawable.ic_chevron, T.INK_MUTE, 18, 0));
         vids.setOnClickListener(v -> act.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/@KoraBulletin"))));
         body.addView(vids);
 
         LinearLayout about = Ui.col(c);
         about.setGravity(Gravity.CENTER);
         about.setPadding(T.dp(c, 16), T.dp(c, 18), T.dp(c, 16), 0);
-        about.addView(Ui.text(c, "IN GOAL · نسخة 2.0 (30)", 11.5f, T.TEXT_DIM, T.W_MED));
-        TextView src = Ui.text(c, "البيانات: 365scores · اليوم السابع · Google News", 10.5f, T.TEXT_MUTE, T.W_REG);
+        about.addView(Ui.text(c, "IN GOAL · نسخة 2.0 (30)", 11.5f, T.INK_DIM, T.W_MED));
+        TextView src = Ui.text(c, "البيانات: 365scores · اليوم السابع · Google News", 10.5f, T.INK_MUTE, T.W_REG);
         src.setGravity(Gravity.CENTER);
         about.addView(Ui.space(c, 4));
         about.addView(src);
@@ -153,7 +153,7 @@ public class MyTeamView {
     private View teamCard(Context c, final String name, final String slug, final String color) {
         LinearLayout card = Ui.col(c);
         card.setPadding(T.dp(c, 16), T.dp(c, 14), T.dp(c, 16), T.dp(c, 14));
-        card.setBackground(T.pressable(T.round(T.SURFACE, T.R_LG, T.STROKE, 1, c), 0x22FFFFFF));
+        card.setBackground(T.pressable(T.round(T.CARD, T.R_LG, c), 0x22FFFFFF));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMargins(T.dp(c, 16), T.dp(c, 4), T.dp(c, 16), T.dp(c, 10));
         card.setLayoutParams(lp);
@@ -162,10 +162,10 @@ public class MyTeamView {
         top.addView(Crests.view(c, name, slug, color, 40));
         top.addView(Ui.hspace(c, 10));
         LinearLayout names = Ui.col(c);
-        names.addView(Ui.text(c, name, 15f, T.TEXT, T.W_BOLD));
+        names.addView(Ui.text(c, name, 15f, T.INK, T.W_BOLD));
         Api.Match next = nextFor(name);
         Api.Match last = lastFor(name);
-        names.addView(Ui.text(c, next != null ? "الجاية: " + next.compName : "مفيش ماتش قريب", 11f, T.TEXT_MUTE, T.W_REG));
+        names.addView(Ui.text(c, next != null ? "الجاية: " + next.compName : "مفيش ماتش قريب", 11f, T.INK_MUTE, T.W_REG));
         top.addView(names);
         top.addView(Ui.flex(c));
         TextView star = Ui.text(c, "★", 18f, T.GOLD, T.W_BOLD);
@@ -193,19 +193,19 @@ public class MyTeamView {
         LinearLayout row = Ui.row(c);
         row.setPadding(T.dp(c, 10), T.dp(c, 8), T.dp(c, 10), T.dp(c, 8));
         row.setBackground(T.round(0xFF170F26, T.R_SM, c));
-        TextView tag = Ui.text(c, label, 10f, T.TEXT_MUTE, T.W_MED);
+        TextView tag = Ui.text(c, label, 10f, T.INK_MUTE, T.W_MED);
         tag.setLayoutParams(new LinearLayout.LayoutParams(T.dp(c, 66), ViewGroup.LayoutParams.WRAP_CONTENT));
         row.addView(tag);
         row.addView(Crests.view(c, m.home, m.homeSlug, m.homeColor, 18));
         row.addView(Ui.hspace(c, 5));
-        TextView hn = Ui.text(c, m.home, 11.5f, T.TEXT, T.W_MED);
+        TextView hn = Ui.text(c, m.home, 11.5f, T.INK, T.W_MED);
         hn.setSingleLine(true);
         row.addView(hn);
         row.addView(Ui.flex(c));
         TextView score = Ui.text(c, m.hasScore() ? m.hs + " - " + m.as : Ui2.clock(m.kickoff), 12f, m.live ? T.LIVE : T.GOLD, T.W_BOLD);
         row.addView(score);
         row.addView(Ui.flex(c));
-        TextView an = Ui.text(c, m.away, 11.5f, T.TEXT, T.W_MED);
+        TextView an = Ui.text(c, m.away, 11.5f, T.INK, T.W_MED);
         an.setSingleLine(true);
         row.addView(an);
         row.addView(Ui.hspace(c, 5));

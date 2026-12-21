@@ -28,10 +28,10 @@ public class TransfersView {
         this.act = act;
         Context c = act;
         root = Ui.col(c);
-        TextView head = Ui.text(c, "الانتقالات", 19f, T.TEXT, T.W_BLACK);
+        TextView head = Ui.text(c, "الانتقالات", 19f, T.INK, T.W_BLACK);
         head.setPadding(T.dp(c, 18), T.dp(c, 14), T.dp(c, 18), 0);
         root.addView(head);
-        meta = Ui.text(c, "أحدث الانتقالات في الدوريات المتابَعة", 11.5f, T.TEXT_MUTE, T.W_REG);
+        meta = Ui.text(c, "أحدث الانتقالات في الدوريات المتابَعة", 11.5f, T.INK_MUTE, T.W_REG);
         meta.setPadding(T.dp(c, 18), T.dp(c, 4), T.dp(c, 18), T.dp(c, 8));
         root.addView(meta);
 
@@ -110,7 +110,7 @@ public class TransfersView {
             Api.Transfer t = items.get(i);
             LinearLayout row = Ui.col(c);
             row.setPadding(T.dp(c, 14), T.dp(c, 12), T.dp(c, 14), T.dp(c, 12));
-            row.setBackground(T.round(T.SURFACE, T.R_MD, T.STROKE, 1, c));
+            row.setBackground(T.round(T.CARD, T.R_MD, c));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.bottomMargin = T.dp(c, 8);
             row.setLayoutParams(lp);
@@ -118,16 +118,16 @@ public class TransfersView {
             LinearLayout top = Ui.row(c);
             top.addView(Crests.view(c, t.from, "", "#6B3FA0", 24));
             top.addView(Ui.hspace(c, 8));
-            TextView name = Ui.text(c, t.player, 13.5f, T.TEXT, T.W_BOLD);
+            TextView name = Ui.text(c, t.player, 13.5f, T.INK, T.W_BOLD);
             top.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            if (t.time > 0) top.addView(Ui.text(c, Ui2.ago(t.time), 10.5f, T.TEXT_MUTE, T.W_REG));
+            if (t.time > 0) top.addView(Ui.text(c, Ui2.ago(t.time), 10.5f, T.INK_MUTE, T.W_REG));
             row.addView(top);
 
             row.addView(Ui.space(c, 6));
             LinearLayout move = Ui.row(c);
             move.addView(Crests.view(c, t.from, "", "#6B3FA0", 20));
             move.addView(Ui.hspace(c, 6));
-            TextView from = Ui.text(c, t.from, 12f, T.TEXT_DIM, T.W_MED);
+            TextView from = Ui.text(c, t.from, 12f, T.INK_DIM, T.W_MED);
             move.addView(from);
             TextView arrow = Ui.text(c, "  ←  ", 13f, T.GOLD, T.W_BOLD);
             arrow.setGravity(Gravity.CENTER);
