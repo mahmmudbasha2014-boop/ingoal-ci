@@ -59,41 +59,40 @@ public class MatchesView {
         return root;
     }
 
+    private static final String[] WEEK = {"الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"};
+
     private void buildChips() {
         Context c = act;
         chips.removeAllViews();
-        final int[] days = {-1, 0, 1};
-        for (int i = 0; i < days.length; i++) {
-            final int d = days[i];
+        chips.setPadding(T.dp(c, 10), T.dp(c, 8), T.dp(c, 10), T.dp(c, 6));
+        for (int d = -3; d <= 3; d++) {
+            final int off = d;
             boolean on = day == d;
-            TextView chip = Ui.text(c, Ui2.dayTab(d), 13f, on ? T.BG : T.TEXT_DIM, on ? T.W_BOLD : T.W_MED);
-            chip.setGravity(Gravity.CENTER);
-            chip.setPadding(T.dp(c, 18), T.dp(c, 8), T.dp(c, 18), T.dp(c, 8));
-            chip.setBackground(on ? T.pressableGradient(T.GOLD, T.GOLD_DEEP, 16, c)
-                    : T.pressable(T.round(0x14FFFFFF, 16, c), 0x22FFFFFF));
-            chip.setOnClickListener(v -> {
-                if (day == d) return;
-                day = d;
+            java.util.Calendar cal = java.util.Calendar.getInstance();
+            cal.add(java.util.Calendar.DAY_OF_MONTH, d);
+            int dow = cal.get(java.util.Calendar.DAY_OF_WEEK) - 1;
+
+            LinearLayout cell = Ui.col(c);
+            cell.setGravity(Gravity.CENTER);
+            cell.setPadding(0, T.dp(c, 6), 0, T.dp(c, 6));
+            cell.setBackground(on ? T.pressableGradient(T.GOLD, T.GOLD_DEEP, 14, c)
+                    : T.pressable(T.round(0x14FFFFFF, 14, c), 0x1FFFFFFF));
+            String label = d == 0 ? "اليوم" : WEEK[dow];
+            cell.addView(Ui.text(c, label, 9.5f, on ? T.BG : T.TEXT_MUTE, T.W_REG));
+            cell.addView(Ui.space(c, 2));
+            TextView num = Ui.text(c, String.valueOf(cal.get(java.util.Calendar.DAY_OF_MONTH)), 15f, on ? T.BG : T.TEXT, T.W_BOLD);
+            num.setGravity(Gravity.CENTER);
+            cell.addView(num);
+            cell.setOnClickListener(v -> {
+                if (day == off) return;
+                day = off;
                 buildChips();
                 refresh(true);
             });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            lp.setMarginEnd(i < 2 ? T.dp(c, 8) : 0);
-            chips.addView(chip, lp);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, T.dp(c, 52), 1f);
+            lp.setMargins(T.dp(c, 3), 0, T.dp(c, 3), 0);
+            chips.addView(cell, lp);
         }
-        TextView mine = Ui.text(c, onlyMine ? "★ فريقي" : "☆ فريقي", 13f, onlyMine ? T.BG : T.GOLD, T.W_BOLD);
-        mine.setGravity(Gravity.CENTER);
-        mine.setPadding(T.dp(c, 14), T.dp(c, 8), T.dp(c, 14), T.dp(c, 8));
-        mine.setBackground(onlyMine ? T.pressableGradient(T.GOLD, T.GOLD_DEEP, 16, c)
-                : T.pressable(T.round(0x22F5C451, 16, c), 0x22FFFFFF));
-        mine.setOnClickListener(v -> {
-            onlyMine = !onlyMine;
-            buildChips();
-            applyFilter();
-        });
-        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        mlp.setMarginStart(T.dp(c, 8));
-        chips.addView(mine, mlp);
     }
 
     private List<Api.Match> raw = new ArrayList<>();
@@ -209,18 +208,11 @@ public class MatchesView {
             Context c = act;
             Object o = data.get(i);
             if (o instanceof String) {
-                LinearLayout head = Ui.row(c);
-                head.setPadding(T.dp(c, 8), T.dp(c, 16), T.dp(c, 8), T.dp(c, 8));
-                View bar = new View(c);
-                bar.setBackground(T.round(T.GOLD, 2, c));
-                LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(T.dp(c, 3), T.dp(c, 13));
-                blp.setMarginEnd(T.dp(c, 7));
-                head.addView(bar, blp);
-                head.addView(Ui.text(c, (String) o, 13.5f, T.TEXT, T.W_BOLD));
-                head.addView(Ui.flex(c));
-                int n = 0;
-                for (Object x : data) if (x instanceof Api.Match && ((Api.Match) x).compName.equals(o)) n++;
-                head.addView(Ui.pill(c, n + " ماتش", T.TEXT_DIM, 0x14FFFFFF));
+                LinearLayout head = Ui.col(c);
+                head.setPadding(T.dp(c, 8), T.dp(c, 14), T.dp(c, 8), T.dp(c, 8));
+                TextView title = Ui.text(c, (String) o, 12f, T.LEAGUE_LABEL, T.W_MED);
+                title.setGravity(Gravity.CENTER);
+                head.addView(title);
                 return head;
             }
             return matchRow(c, (Api.Match) o);
@@ -228,56 +220,70 @@ public class MatchesView {
     }
 
     private View matchRow(Context c, final Api.Match m) {
-        LinearLayout row = Ui.row(c);
-        row.setPadding(T.dp(c, 10), T.dp(c, 12), T.dp(c, 10), T.dp(c, 12));
-        row.setBackground(T.pressable(T.round(T.SURFACE, T.R_MD, T.STROKE, 1, c), 0x22FFFFFF));
+        LinearLayout card = Ui.col(c);
+        card.setPadding(T.dp(c, 12), T.dp(c, 14), T.dp(c, 12), T.dp(c, 12));
+        card.setBackground(T.pressable(T.round(T.CARD, T.R_CARD, c), 0x1A000000));
+        card.setElevation(T.dpf(c, 1.5f));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = T.dp(c, 8);
-        row.setLayoutParams(lp);
-        row.setOnClickListener(v -> act.openMatch(m.id));
-        Ui.press(row);
+        lp.bottomMargin = T.dp(c, 10);
+        card.setLayoutParams(lp);
+        card.setOnClickListener(v -> act.openMatch(m.id));
 
-        LinearLayout home = teamSide(c, m.home, m.homeSlug, m.homeColor, true);
-        LinearLayout away = teamSide(c, m.away, m.awaySlug, m.awayColor, false);
-        row.addView(home, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout top = Ui.row(c);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.addView(teamColumn(c, m.home, m.homeSlug, m.homeColor));
 
         LinearLayout mid = Ui.col(c);
         mid.setGravity(Gravity.CENTER);
-        mid.setMinimumWidth(T.dp(c, 66));
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(T.dp(c, 96), ViewGroup.LayoutParams.WRAP_CONTENT);
         if (m.hasScore()) {
-            TextView score = Ui.text(c, m.hs + " - " + m.as, 17f, m.live ? T.GOLD : T.TEXT, T.W_BLACK);
+            TextView score = Ui.text(c, m.hs + " - " + m.as, 22f, T.INK, T.W_BOLD);
+            score.setGravity(Gravity.CENTER);
             mid.addView(score);
         } else {
-            mid.addView(Ui.text(c, Ui2.clock(m.kickoff), 14f, T.TEXT, T.W_BOLD));
+            TextView time = Ui.text(c, Ui2.clock(m.kickoff), 15f, T.INK, T.W_BOLD);
+            time.setGravity(Gravity.CENTER);
+            mid.addView(time);
         }
-        String second = m.live || m.finished ? Ui2.statusLine(m)
-                : (m.round != null && m.round.length() > 0 ? m.round : "لم تبدأ");
-        TextView st = Ui.text(c, second, 10f, m.live ? T.LIVE : (m.finished ? T.TEXT_MUTE : T.TEXT_DIM), T.W_MED);
-        st.setGravity(Gravity.CENTER);
-        mid.addView(Ui.space(c, 3));
-        mid.addView(st);
-        row.addView(mid, new LinearLayout.LayoutParams(T.dp(c, 74), ViewGroup.LayoutParams.WRAP_CONTENT));
-        row.addView(away, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        return row;
+        mid.addView(Ui.space(c, 6));
+        if (m.live) {
+            TextView live = Ui.text(c, "مباشر", 10f, 0xFFFFFFFF, T.W_BOLD);
+            live.setPadding(T.dp(c, 10), T.dp(c, 3), T.dp(c, 10), T.dp(c, 3));
+            live.setBackground(T.round(T.RED, 10, c));
+            mid.addView(live);
+            mid.addView(Ui.space(c, 3));
+            TextView min = Ui.text(c, Ui2.statusLine(m), 10.5f, T.RED, T.W_MED);
+            min.setGravity(Gravity.CENTER);
+            mid.addView(min);
+        } else if (m.finished) {
+            TextView done = Ui.text(c, "انتهت", 10f, T.INK_MUTE, T.W_MED);
+            done.setPadding(T.dp(c, 10), T.dp(c, 3), T.dp(c, 10), T.dp(c, 3));
+            done.setBackground(T.round(0x14000000, 10, c));
+            mid.addView(done);
+        } else {
+            TextView soon = Ui.text(c, "لم تبدأ", 10f, T.INK_DIM, T.W_MED);
+            soon.setPadding(T.dp(c, 10), T.dp(c, 3), T.dp(c, 10), T.dp(c, 3));
+            soon.setBackground(T.round(T.CARD_SOFT, 10, c));
+            mid.addView(soon);
+        }
+        top.addView(mid, mlp);
+        top.addView(teamColumn(c, m.away, m.awaySlug, m.awayColor));
+        card.addView(top);
+        return card;
     }
 
-    private LinearLayout teamSide(Context c, String name, String slug, String color, boolean home) {
-        LinearLayout side = Ui.row(c);
-        side.setGravity(home ? Gravity.START : Gravity.END);
-        TextView t = Ui.text(c, name, 13f, T.TEXT, T.W_MED);
+    private LinearLayout teamColumn(Context c, String name, String slug, String color) {
+        LinearLayout side = Ui.col(c);
+        side.setGravity(Gravity.CENTER);
+        View crest = Crests.view(c, name, slug, color, 44);
+        side.addView(crest, new LinearLayout.LayoutParams(T.dp(c, 44), T.dp(c, 44)));
+        side.addView(Ui.space(c, 6));
+        TextView t = Ui.text(c, name, 11.5f, T.INK, T.W_BOLD);
         t.setMaxLines(2);
-        t.setGravity(home ? Gravity.START : Gravity.END);
-        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        if (home) tlp.setMarginStart(T.dp(c, 8));
-        else tlp.setMarginEnd(T.dp(c, 8));
-        View crest = Crests.view(c, name, slug, color, 26);
-        if (home) {
-            side.addView(t, tlp);
-            side.addView(crest);
-        } else {
-            side.addView(crest);
-            side.addView(t, tlp);
-        }
+        t.setGravity(Gravity.CENTER);
+        side.addView(t);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        side.setLayoutParams(lp);
         return side;
     }
 
