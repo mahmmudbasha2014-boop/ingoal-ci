@@ -491,12 +491,19 @@ public final class Api {
     private static final String WORLD_Q =
             "دوري أبطال أوروبا OR الدوري الإنجليزي OR ريال مدريد OR برشلونة OR ليفربول OR كرة القدم العالمية";
 
+    /** Youm7 answers a phone user-agent with its mobile site (HTML), so ask as a desktop client. */
+    private static final String DESKTOP_UA =
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36";
+
     public static List<News> localNews(boolean force) throws Exception {
         List<News> out = new ArrayList<>();
         List<News> fromYoum7 = new ArrayList<>();
-        String youm7 = force ? Net.get(YOUM7) : Net.cached(YOUM7, 4 * 60_000L);
-        if (youm7 == null) youm7 = Net.get(YOUM7);
+        java.util.Map<String, String> desk = new HashMap<>();
+        desk.put("User-Agent", DESKTOP_UA);
+        String youm7 = force ? Net.get(YOUM7, desk) : Net.cached(YOUM7, 4 * 60_000L);
+        if (youm7 == null) youm7 = Net.get(YOUM7, desk);
         fromYoum7.addAll(parseRss(youm7, true));
+        android.util.Log.i("Kora", "youm7 bytes=" + (youm7 == null ? -1 : youm7.length()) + " items=" + fromYoum7.size());
         out.addAll(fromYoum7);
         for (String q : LOCAL_Q) {
             try {
