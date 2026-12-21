@@ -63,9 +63,9 @@ PY
 echo "game id: $GID"
 
 adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
-shot 01_home 14 MainActivity
+shot 01_home 30 MainActivity
 adb shell input swipe 540 1400 540 600 300
-shot 02_home_scrolled 3 MainActivity
+shot 02_home_scrolled 4 MainActivity
 
 adb shell am start -S -n $PKG/.MainActivity --ei tab 1 >/dev/null 2>&1
 shot 03_matches 9 MainActivity
