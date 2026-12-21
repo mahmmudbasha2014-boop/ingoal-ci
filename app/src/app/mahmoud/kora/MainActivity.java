@@ -138,6 +138,7 @@ public class MainActivity extends Activity {
 
     private View buildDrawer() {
         drawerWrap = new FrameLayout(this);
+        drawerWrap.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         drawerWrap.setVisibility(View.GONE);
 
         View scrim = new View(this);

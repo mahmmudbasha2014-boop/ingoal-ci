@@ -224,9 +224,6 @@ public class MatchesView {
         card.setPadding(T.dp(c, 12), T.dp(c, 14), T.dp(c, 12), T.dp(c, 12));
         card.setBackground(T.pressable(T.round(T.CARD, T.R_CARD, c), 0x1A000000));
         card.setElevation(T.dpf(c, 1.5f));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = T.dp(c, 10);
-        card.setLayoutParams(lp);
         card.setOnClickListener(v -> act.openMatch(m.id));
 
         LinearLayout top = Ui.row(c);
@@ -269,7 +266,11 @@ public class MatchesView {
         top.addView(mid, mlp);
         top.addView(teamColumn(c, m.away, m.awaySlug, m.awayColor));
         card.addView(top);
-        return card;
+
+        LinearLayout holder = Ui.col(c);
+        holder.setPadding(0, 0, 0, T.dp(c, 10));
+        holder.addView(card);
+        return holder;
     }
 
     private LinearLayout teamColumn(Context c, String name, String slug, String color) {
