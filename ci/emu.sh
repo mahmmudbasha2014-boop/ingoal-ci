@@ -14,7 +14,11 @@ adb logcat -c || true
 FAILED=0
 expect_screen() {
   local want="$1" resumed
-  resumed=$(adb shell dumpsys activity activities | grep -m1 mResumedActivity)
+  # Android 13 dropped mResumedActivity; older images only have that one, so both are read
+  resumed=$(adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" | head -2)
+  if [ -z "$resumed" ]; then
+    resumed=$(adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | head -2)
+  fi
   if ! echo "$resumed" | grep -q "$PKG/.*\.$want"; then
     echo "WRONG SCREEN (wanted $want): $resumed"
     FAILED=$((FAILED+1))
