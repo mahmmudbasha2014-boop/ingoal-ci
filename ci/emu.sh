@@ -84,6 +84,9 @@ fi
 
 adb shell am start -S -n $PKG/.MainActivity --ei tab 2 >/dev/null 2>&1
 shot 07_table 9 MainActivity
+adb shell input swipe 540 1400 540 700 300; sleep 1
+shot 07b_table_bottom 3 MainActivity
+adb shell input swipe 540 700 540 1500 300; sleep 1
 tap_text "الدوري الإنجليزي" && shot 08_table_epl 7 MainActivity
 
 adb shell am start -S -n $PKG/.MainActivity --ei tab 3 >/dev/null 2>&1
