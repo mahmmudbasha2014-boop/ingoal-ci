@@ -83,7 +83,7 @@ public final class Ui2 {
         if (min < 60) return "بعد " + min + " دقيقة";
         long h = min / 60;
         long m = min % 60;
-        if (h < 24) return m == 0 ? "بعد " + h + " ساعة" : "بعد " + h + " س " + m + " د";
+        if (h < 24) return m == 0 ? "بعد " + h + " ساعة" : "بعد " + h + "س " + m + "د";
         long d = h / 24;
         if (d == 1) return "بكرة";
         if (d < 7) return "بعد " + d + " أيام";

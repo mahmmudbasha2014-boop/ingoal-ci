@@ -58,34 +58,34 @@ shot 01_home 14
 adb shell input swipe 540 1400 540 600 300
 shot 02_home_scrolled 3
 
-adb shell am start -n $PKG/.MainActivity --ei tab 1 >/dev/null 2>&1
+adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity --ei tab 1 >/dev/null 2>&1
 shot 03_matches 9
 
 if [ -n "$GID" ]; then
-  adb shell am start -n $PKG/.MatchActivity --el gameId "$GID" >/dev/null 2>&1
+  adb shell am force-stop $PKG; adb shell am start -n $PKG/.MatchActivity --el gameId "$GID" >/dev/null 2>&1
   shot 04_match 9
   tap_text "الأرقام" && shot 05_match_stats 4
   tap_text "المعلومات" && shot 06_match_info 3
   tap_text "التشكيل" && shot 06b_lineups 4
 fi
 
-adb shell am start -n $PKG/.MainActivity --ei tab 2 >/dev/null 2>&1
+adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity --ei tab 2 >/dev/null 2>&1
 shot 07_table 9
 tap_text "الدوري الإنجليزي" && shot 08_table_epl 7
 
-adb shell am start -n $PKG/.MainActivity --ei tab 3 >/dev/null 2>&1
+adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity --ei tab 3 >/dev/null 2>&1
 shot 09_transfers 8
 
-adb shell am start -n $PKG/.MainActivity --ei tab 4 >/dev/null 2>&1
+adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity --ei tab 4 >/dev/null 2>&1
 shot 10_myteam 6
 
-adb shell am start -n $PKG/.SearchActivity >/dev/null 2>&1
+adb shell am force-stop $PKG; adb shell am start -n $PKG/.SearchActivity >/dev/null 2>&1
 shot 11_search 4
 
-adb shell am start -n $PKG/.TeamActivity --es name "الأهلي" --es slug "al-ahly" --es color "#C8102E" >/dev/null 2>&1
+adb shell am force-stop $PKG; adb shell am start -n $PKG/.TeamActivity --es name "الأهلي" --es slug "al-ahly" --es color "#C8102E" >/dev/null 2>&1
 shot 12_team 7
 
-adb shell am start -n $PKG/.ArticleActivity --es url "https://www.youm7.com/" --es title "اليوم السابع" --es source "اليوم السابع" >/dev/null 2>&1
+adb shell am force-stop $PKG; adb shell am start -n $PKG/.ArticleActivity --es url "https://www.youm7.com/" --es title "اليوم السابع" --es source "اليوم السابع" >/dev/null 2>&1
 shot 13_article 9
 
 adb shell dumpsys activity activities | grep -i "mResumedActivity" > "$SHOTS/resumed.txt" || true

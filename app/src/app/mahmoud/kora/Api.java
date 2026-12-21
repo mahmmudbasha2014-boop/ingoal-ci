@@ -493,9 +493,11 @@ public final class Api {
 
     public static List<News> localNews(boolean force) throws Exception {
         List<News> out = new ArrayList<>();
+        List<News> fromYoum7 = new ArrayList<>();
         String youm7 = force ? Net.get(YOUM7) : Net.cached(YOUM7, 4 * 60_000L);
         if (youm7 == null) youm7 = Net.get(YOUM7);
-        out.addAll(parseRss(youm7, true));
+        fromYoum7.addAll(parseRss(youm7, true));
+        out.addAll(fromYoum7);
         for (String q : LOCAL_Q) {
             try {
                 String u = gnewsUrl(q);
@@ -506,7 +508,11 @@ public final class Api {
             } catch (Exception ignored) {
             }
         }
-        return dedupe(out);
+        List<News> merged = dedupe(out);
+        List<News> ordered = new ArrayList<>();
+        for (News n : merged) if (n.image != null && n.image.length() > 0) ordered.add(n);
+        for (News n : merged) if (n.image == null || n.image.length() == 0) ordered.add(n);
+        return ordered;
     }
 
     public static List<News> worldNews(boolean force) throws Exception {

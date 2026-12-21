@@ -192,6 +192,7 @@ public class HomeView {
         } else {
             countdownView = Ui.text(c, Ui2.countdown(best.kickoff), 15f, T.GOLD, T.W_BOLD);
             countdownView.setGravity(Gravity.CENTER);
+            countdownView.setSingleLine(true);
             mid.addView(countdownView);
             heroKickoff = best.kickoff;
             startTicker();
