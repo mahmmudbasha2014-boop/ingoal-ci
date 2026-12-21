@@ -545,56 +545,59 @@ public final class Api {
         return out;
     }
 
+    private static final java.util.regex.Pattern ITEM =
+            java.util.regex.Pattern.compile("<item>(.*?)</item>", java.util.regex.Pattern.DOTALL);
+    private static final java.util.regex.Pattern P_TITLE =
+            java.util.regex.Pattern.compile("<title>(?:<!\\[CDATA\\[)?(.*?)(?:\\]\\]>)?</title>", java.util.regex.Pattern.DOTALL);
+    private static final java.util.regex.Pattern P_LINK =
+            java.util.regex.Pattern.compile("<link>(?:<!\\[CDATA\\[)?(.*?)(?:\\]\\]>)?</link>", java.util.regex.Pattern.DOTALL);
+    private static final java.util.regex.Pattern P_PUB =
+            java.util.regex.Pattern.compile("<pubDate>(.*?)</pubDate>", java.util.regex.Pattern.DOTALL);
+    private static final java.util.regex.Pattern P_ENCL =
+            java.util.regex.Pattern.compile("<enclosure[^>]*\\burl=\"([^\"]+)\"");
+    private static final java.util.regex.Pattern P_MEDIA =
+            java.util.regex.Pattern.compile("<media:content[^>]*\\burl=\"([^\"]+)\"");
+    private static final java.util.regex.Pattern P_IMG =
+            java.util.regex.Pattern.compile("<img[^>]*\\bsrc=\"([^\"]+)\"");
+
+    /**
+     * RSS items read with regexes. A pull parser silently lost the &lt;enclosure&gt; picture on the
+     * emulator (372 items, 0 pictures), and the picture is the first thing anyone sees.
+     */
     private static List<News> parseRss(String xml, boolean local) {
         List<News> out = new ArrayList<>();
-        try {
-            XmlPullParser p = Xml.newPullParser();
-            p.setInput(new StringReader(xml));
-            int ev = p.getEventType();
-            News cur = null;
-            String tag = null;
-            while (ev != XmlPullParser.END_DOCUMENT) {
-                if (ev == XmlPullParser.START_TAG) {
-                    tag = p.getName();
-                    if ("item".equals(tag)) cur = new News();
-                    if (cur != null && "enclosure".equals(tag)) {
-                        String u = p.getAttributeValue(null, "url");
-                        if (u != null && cur.image.length() == 0) cur.image = u;
-                    }
-                    if (cur != null && "media:content".equals(tag)) {
-                        String u = p.getAttributeValue(null, "url");
-                        if (u != null && cur.image.length() == 0) cur.image = u;
-                    }
-                    if (cur != null && "source".equals(tag)) {
-                        String s = p.nextText();
-                        if (s != null) cur.source = s.trim();
-                    }
-                } else if ((ev == XmlPullParser.TEXT || ev == XmlPullParser.CDSECT) && cur != null && tag != null) {
-                    String txt = p.getText();
-                    if ("title".equals(tag)) cur.title = (cur.title + " " + txt).trim();
-                    else if ("link".equals(tag)) cur.link = (cur.link + txt).trim();
-                    else if ("pubDate".equals(tag)) cur.time = parseDate(txt.trim(), local);
-                } else if (ev == XmlPullParser.END_TAG) {
-                    if ("item".equals(p.getName()) && cur != null) {
-                        if (cur.title.length() > 4 && cur.link.startsWith("http")) {
-                            if (!local) {
-                                if (cur.source.length() == 0) cur.source = tailSource(cur.title);
-                                cur.title = stripTail(cur.title);
-                            } else if (cur.source.length() == 0) {
-                                cur.source = "اليوم السابع";
-                            }
-                            cur.local = local;
-                            out.add(cur);
-                        }
-                        cur = null;
-                    }
-                    tag = null;
-                }
-                ev = p.next();
+        if (xml == null) return out;
+        java.util.regex.Matcher m = ITEM.matcher(xml);
+        while (m.find()) {
+            String block = m.group(1);
+            News n = new News();
+            java.util.regex.Matcher t = P_TITLE.matcher(block);
+            if (!t.find()) continue;
+            n.title = t.group(1).replace("<![CDATA[", "").replace("]]>", "").trim();
+            java.util.regex.Matcher l = P_LINK.matcher(block);
+            if (l.find()) n.link = l.group(1).replace("<![CDATA[", "").replace("]]>", "").trim();
+            java.util.regex.Matcher pb = P_PUB.matcher(block);
+            if (pb.find()) n.time = parseDate(pb.group(1).trim(), local);
+            String image = firstGroup(P_ENCL, block);
+            if (image == null) image = firstGroup(P_MEDIA, block);
+            if (image == null) image = firstGroup(P_IMG, block);
+            if (image != null) n.image = image;
+            if (n.title.length() < 5 || !n.link.startsWith("http")) continue;
+            if (!local) {
+                if (n.source.length() == 0) n.source = tailSource(n.title);
+                n.title = stripTail(n.title);
+            } else if (n.source.length() == 0) {
+                n.source = n.link.contains("youm7") ? "اليوم السابع" : "أخبار";
             }
-        } catch (Exception ignored) {
+            n.local = local;
+            out.add(n);
         }
         return out;
+    }
+
+    private static String firstGroup(java.util.regex.Pattern p, String text) {
+        java.util.regex.Matcher m = p.matcher(text);
+        return m.find() ? m.group(1).trim() : null;
     }
 
     private static String tailSource(String t) {
