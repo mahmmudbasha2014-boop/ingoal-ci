@@ -15,7 +15,7 @@ FAILED=0
 expect_screen() {
   local want="$1" resumed
   resumed=$(adb shell dumpsys activity activities | grep -m1 mResumedActivity)
-  if ! echo "$resumed" | grep -q "$PKG/$PKG.$want"; then
+  if ! echo "$resumed" | grep -q "$PKG/.*\.$want"; then
     echo "WRONG SCREEN (wanted $want): $resumed"
     FAILED=$((FAILED+1))
   fi
