@@ -113,6 +113,26 @@ shot 13_article 9 ArticleActivity
 
 # negative test: the app is told to send every request to a host that does not exist, so the
 # failure card has to name the reason (DNS) and the source. This tests the app, not the emulator radio.
+
+# the header refresh button, pressed the way a person presses it: twice on the home screen,
+# which is where the live-match hero is, then the crash buffer is printed.
+adb shell am start -S -n $PKG/.MainActivity >/dev/null 2>&1
+sleep 7
+adb logcat -c || true
+adb shell input tap 128 128
+sleep 4
+adb exec-out screencap -p > "$SHOTS/14_refresh_1.png"
+adb shell input tap 128 128
+sleep 6
+adb exec-out screencap -p > "$SHOTS/14_refresh_2.png"
+if adb logcat -d -b crash | grep -q "FATAL EXCEPTION"; then
+  echo "REFRESH CRASH"
+  adb logcat -d -b crash | tail -80
+  FAILED=$((FAILED+1))
+else
+  echo "REFRESH OK"
+fi
+
 adb shell pm clear $PKG >/dev/null 2>&1
 adb shell am start -n $PKG/.MainActivity --ez bogus true >/dev/null 2>&1
 sleep 26

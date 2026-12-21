@@ -312,7 +312,13 @@ public class MainActivity extends Activity {
     }
 
     public void showToast(String msg) {
-        if (toast != null) ((ViewGroup) toast.getParent()).removeView(toast);
+        // the previous toast may already have removed itself, which leaves its parent null;
+        // casting null to ViewGroup and calling removeView on it crashed the app on the second refresh
+        if (toast != null) {
+            android.view.ViewParent parent = toast.getParent();
+            if (parent instanceof ViewGroup) ((ViewGroup) parent).removeView(toast);
+            toast = null;
+        }
         TextView t = Ui.text(this, msg, 12.5f, T.BG, T.W_BOLD);
         t.setBackground(T.round(T.GOLD, 14, this));
         t.setPadding(T.dp(this, 16), T.dp(this, 8), T.dp(this, 16), T.dp(this, 8));
@@ -324,8 +330,9 @@ public class MainActivity extends Activity {
         t.setAlpha(0f);
         t.animate().alpha(1f).setDuration(160).start();
         Bg.ui(() -> t.animate().alpha(0f).setDuration(300).withEndAction(() -> {
-            ViewGroup p = (ViewGroup) t.getParent();
-            if (p != null) p.removeView(t);
+            android.view.ViewParent parent = t.getParent();
+            if (parent instanceof ViewGroup) ((ViewGroup) parent).removeView(t);
+            if (toast == t) toast = null;
         }).start(), 1600);
     }
 
