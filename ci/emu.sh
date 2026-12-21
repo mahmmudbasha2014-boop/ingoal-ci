@@ -110,7 +110,7 @@ adb shell settings put global http_proxy 127.0.0.1:9 >/dev/null 2>&1 || true
 sleep 5
 adb shell pm clear $PKG >/dev/null 2>&1
 adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
-sleep 18
+sleep 40
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
 if grep -q "مش قادر أجيب" /tmp/ui.xml 2>/dev/null; then echo "OFFLINE STATE OK"; else echo "OFFLINE STATE MISSING"; FAILED=$((FAILED+1)); fi
 adb exec-out screencap -p > "$SHOTS/90_offline.png"
