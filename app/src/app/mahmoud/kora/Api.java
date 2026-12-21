@@ -1134,6 +1134,33 @@ public final class Api {
                 }
             }
             if (byKickoff == 1) eventId = kickoffId;
+            if (byKickoff > 1) {
+                // two matches can start together in the same league; only take one when a club name agrees,
+                // otherwise leave the tab out rather than show another match's eleven
+                for (int i = 0; i < events.length(); i++) {
+                    JSONObject e = events.optJSONObject(i);
+                    if (e == null) continue;
+                    try {
+                        long t = isoFmt.parse(e.optString("date", "")).getTime();
+                        if (Math.abs(t - m.kickoff) > 15 * 60_000L) continue;
+                    } catch (Exception ignore) {
+                        continue;
+                    }
+                    JSONObject comp = e.optJSONArray("competitions") != null && e.optJSONArray("competitions").length() > 0
+                            ? e.optJSONArray("competitions").optJSONObject(0) : null;
+                    if (comp == null) continue;
+                    JSONArray cs = comp.optJSONArray("competitors");
+                    if (cs == null || cs.length() < 2) continue;
+                    JSONObject t0 = cs.optJSONObject(0).optJSONObject("team");
+                    JSONObject t1 = cs.optJSONObject(1).optJSONObject("team");
+                    String a = t0 == null ? "" : t0.optString("displayName", "");
+                    String b = t1 == null ? "" : t1.optString("displayName", "");
+                    if (sameTeam(a, m.home) || sameTeam(b, m.home) || sameTeam(a, m.away) || sameTeam(b, m.away)) {
+                        eventId = e.optString("id");
+                        break;
+                    }
+                }
+            }
             for (int i = 0; eventId == null && i < events.length(); i++) {
                 JSONObject e = events.optJSONObject(i);
                 if (e == null) continue;
