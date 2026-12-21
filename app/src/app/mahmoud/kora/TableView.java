@@ -92,7 +92,7 @@ public class TableView {
         for (int i = 0; i < cols.length; i++) {
             TextView t = Ui.text(c, cols[i], 10.5f, T.TEXT_MUTE, T.W_MED);
             t.setGravity(i == 1 ? Gravity.START : Gravity.CENTER);
-            h.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, i == 1 ? 3f : 1f));
+            h.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, i == 1 ? 4.4f : 0.8f));
         }
         return h;
     }
@@ -174,23 +174,23 @@ public class TableView {
                 pos.addView(bar, blp);
             }
             pos.addView(Ui.text(c, String.valueOf(r.pos), 12f, T.TEXT_DIM, T.W_BOLD));
-            row.addView(pos, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            row.addView(pos, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.8f));
 
             LinearLayout team = Ui.row(c);
             team.addView(Crests.view(c, r.team, r.slug, r.color, 22));
             team.addView(Ui.hspace(c, 8));
-            TextView name = Ui.text(c, r.team, 12.5f, T.TEXT, T.W_MED);
+            TextView name = Ui.text(c, r.team, 12f, T.TEXT, T.W_MED);
             name.setSingleLine(true);
             name.setEllipsize(android.text.TextUtils.TruncateAt.END);
             team.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            row.addView(team, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 3f));
+            row.addView(team, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 4.4f));
 
             int[] nums = {r.played, r.win, r.draw, r.loss, r.gd, r.points};
             for (int k = 0; k < nums.length; k++) {
                 String s = k == 4 && nums[k] > 0 ? "+" + nums[k] : String.valueOf(nums[k]);
                 TextView t = Ui.text(c, s, 11.5f, k == 5 ? T.GOLD : T.TEXT_DIM, k == 5 ? T.W_BLACK : T.W_REG);
                 t.setGravity(Gravity.CENTER);
-                row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.8f));
             }
             return row;
         }

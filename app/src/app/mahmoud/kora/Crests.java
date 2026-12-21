@@ -80,6 +80,11 @@ public final class Crests {
     public static String url(String slug, String nameAr) {
         String u = URLS.get(norm(slug));
         if (u == null && nameAr != null) u = URLS.get(norm(nameAr));
+        if (u == null) {
+            String n = norm(slug);
+            if (n.startsWith("al ")) u = URLS.get(n.substring(3));
+            if (u == null) u = URLS.get("al " + n);
+        }
         return u;
     }
 
