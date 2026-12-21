@@ -383,7 +383,6 @@ public final class Api {
             JSONObject g = games.optJSONObject(i);
             if (g == null) continue;
             int cid = g.optInt("competitionId", 0);
-            if (comp(cid) == null) continue;
             JSONObject h = g.optJSONObject("homeCompetitor");
             JSONObject a = g.optJSONObject("awayCompetitor");
             if (h == null || a == null) continue;
@@ -391,6 +390,9 @@ public final class Api {
             m.id = g.optLong("id");
             m.compId = cid;
             m.compName = compName(cid);
+            if (m.compName == null || m.compName.length() == 0) {
+                m.compName = g.optString("competitionDisplayName", "دوري");
+            }
             m.round = g.optString("roundName", "");
             m.kickoff = iso(g.optString("startTime"));
             m.home = h.optString("name");
@@ -901,6 +903,100 @@ public final class Api {
             if (name.length() > 0) map.put(o.optLong("id"), name);
         }
         return map;
+    }
+
+
+    // ---- FilGoal match page: the TV channel per match -----------------------
+    private static final String FG_MATCHES = "https://www.filgoal.com/matches?date=%s";
+
+    /** Arabic team names come from two different feeds, so both sides are folded to one shape before matching. */
+    public static String foldName(String v) {
+        if (v == null) return "";
+        String s = v.trim();
+        s = s.replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا')
+             .replace('ى', 'ي').replace('ة', 'ه').replace('ؤ', 'و').replace('ئ', 'ي');
+        s = s.replaceAll("[\\s\\u0640\\p{Punct}]+", "");
+        return s;
+    }
+
+    /**
+     * FilGoal lists the broadcaster for every match on its day page. It is the only source we found that
+     * names the Arabic channels, so the channel row is filled from here and left out when it is missing.
+     */
+    public static java.util.Map<String, String> channels(String dayKey, boolean force) {
+        java.util.Map<String, String> out = new java.util.HashMap<>();
+        try {
+            String url = String.format(Locale.US, FG_MATCHES, dayKey);
+            String body = force ? Net.get(url, desktopHeaders()) : Net.cached(url, 30 * 60_000L);
+            if (body == null) body = Net.get(url, desktopHeaders());
+            if (body == null) return out;
+            java.util.regex.Matcher aux = java.util.regex.Pattern
+                    .compile("<div class=\"match-aux\">(.*?)</div>", java.util.regex.Pattern.DOTALL)
+                    .matcher(body);
+            while (aux.find()) {
+                String block = aux.group(1);
+                int at = aux.start();
+                String before = body.substring(Math.max(0, at - 4000), at);
+                java.util.regex.Matcher names = java.util.regex.Pattern
+                        .compile("<strong>([^<]+)</strong>").matcher(before);
+                java.util.List<String> teams = new ArrayList<>();
+                while (names.find()) teams.add(names.group(1));
+                if (teams.size() < 2) continue;
+                String home = teams.get(teams.size() - 2), away = teams.get(teams.size() - 1);
+                java.util.regex.Matcher spans = java.util.regex.Pattern
+                        .compile("<span[^>]*>(.*?)</span>", java.util.regex.Pattern.DOTALL).matcher(block);
+                while (spans.find()) {
+                    String raw = spans.group(1);
+                    if (!raw.contains("#fb_screen")) continue;
+                    String channel = raw.replaceAll("<[^>]+>", " ").replace("&nbsp;", " ").trim();
+                    channel = channel.replaceAll("\\s{2,}", " ");
+                    if (channel.length() > 1) out.put(foldName(home) + "|" + foldName(away), channel);
+                    break;
+                }
+            }
+        } catch (Exception e) {
+            android.util.Log.w("Kora", "filgoal channels failed: " + e);
+        }
+        return out;
+    }
+
+    /** Two feeds spell the same club differently ("أتلتيك بلباو" / "أتليتك بلباو"), so the pair is matched by distance. */
+    public static String channelFor(java.util.Map<String, String> map, String home, String away) {
+        if (map == null || map.isEmpty()) return null;
+        String h = foldName(home), a = foldName(away);
+        String exact = map.get(h + "|" + a);
+        if (exact != null) return exact;
+        String swapped = map.get(a + "|" + h);
+        if (swapped != null) return swapped;
+        for (java.util.Map.Entry<String, String> e : map.entrySet()) {
+            String[] parts = e.getKey().split("\\|");
+            if (parts.length != 2) continue;
+            if (close(parts[0], h) && close(parts[1], a)) return e.getValue();
+        }
+        return null;
+    }
+
+    private static boolean close(String x, String y) {
+        if (x == null || y == null) return false;
+        if (x.equals(y)) return true;
+        if (Math.abs(x.length() - y.length()) > 3) return false;
+        int[] prev = new int[y.length() + 1], cur = new int[y.length() + 1];
+        for (int j = 0; j <= y.length(); j++) prev[j] = j;
+        for (int i = 1; i <= x.length(); i++) {
+            cur[0] = i;
+            for (int j = 1; j <= y.length(); j++) {
+                int cost = x.charAt(i - 1) == y.charAt(j - 1) ? 0 : 1;
+                cur[j] = Math.min(Math.min(cur[j - 1] + 1, prev[j] + 1), prev[j - 1] + cost);
+            }
+            int[] t = prev; prev = cur; cur = t;
+        }
+        return prev[y.length()] <= 2;
+    }
+
+    private static java.util.Map<String, String> desktopHeaders() {
+        java.util.Map<String, String> h = new java.util.HashMap<>();
+        h.put("User-Agent", DESKTOP_UA);
+        return h;
     }
 
     public static List<Transfer> transfers(boolean force) throws Exception {

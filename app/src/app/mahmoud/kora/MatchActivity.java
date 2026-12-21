@@ -93,6 +93,18 @@ public class MatchActivity extends Activity {
         Bg.run(() -> {
             try {
                 final Api.Detail d = Api.detail(gameId, true);
+                if (d.tv == null || d.tv.trim().length() == 0) {
+                    // FilGoal is the only source that names the Arabic broadcaster, so the channel comes from there
+                    try {
+                        java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US);
+                        f.setTimeZone(java.util.TimeZone.getTimeZone("Africa/Cairo"));
+                        String day = f.format(new java.util.Date(d.m.kickoff));
+                        java.util.Map<String, String> ch = Api.channels(day, false);
+                        String v = Api.channelFor(ch, d.m.home, d.m.away);
+                        if (v != null) d.tv = v;
+                    } catch (Exception ignore) {
+                    }
+                }
                 Bg.ui(() -> {
                     detail = d;
                     title.setText(d.m.compName);
@@ -358,7 +370,7 @@ public class MatchActivity extends Activity {
         addInfo(parent, "الملعب", detail.venue);
         addInfo(parent, "الحكم", detail.referee);
         addInfo(parent, "الجولة", detail.m.round);
-        addInfo(parent, "النقل", detail.tv);
+        addInfo(parent, "القناة الناقلة", detail.tv);
         if (detail.attendance != null && detail.attendance.length() > 0)
             addInfo(parent, "الحضور", detail.attendance);
         addInfo(parent, "البطولة", detail.m.compName);

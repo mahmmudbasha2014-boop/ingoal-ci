@@ -160,7 +160,22 @@ public class MatchesView {
         int live = 0;
         for (Api.Match m : filtered) if (m.live) live++;
         meta.setText(filtered.size() + " ماتش" + (live > 0 ? " · " + live + " مباشر" : "") + " · " + Ui2.dayTab(day));
-        list.setAdapter(new MatchAdapter(items));
+        // 300+ matches on a busy day: paint the first screenful, then append the rest in chunks
+        final java.util.List<Object> shown = new ArrayList<>(items.subList(0, Math.min(40, items.size())));
+        final MatchAdapter adapter = new MatchAdapter(shown);
+        list.setAdapter(adapter);
+        if (items.size() > shown.size()) {
+            final java.util.List<Object> rest = new ArrayList<>(items.subList(shown.size(), items.size()));
+            list.postDelayed(new Runnable() {
+                public void run() {
+                    int take = Math.min(40, rest.size());
+                    shown.addAll(rest.subList(0, take));
+                    rest.subList(0, take).clear();
+                    adapter.notifyDataSetChanged();
+                    if (!rest.isEmpty()) list.postDelayed(this, 16);
+                }
+            }, 16);
+        }
         list.setAlpha(0f);
         list.animate().alpha(1f).setDuration(220).start();
     }
