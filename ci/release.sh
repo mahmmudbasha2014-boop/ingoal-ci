@@ -38,7 +38,14 @@ assert run['conclusion'] == 'success', 'run concluded ' + str(run['conclusion'])
 print('run', run['id'], run['head_sha'][:8], run['conclusion'])
 arts = api(run['artifacts_url'])
 art = [a for a in arts['artifacts'] if a['name'] == 'ingoal-unsigned'][0]
-open('/tmp/art.zip', 'wb').write(api(art['archive_download_url'], raw=True))
+open('/tmp/art-url.txt', 'w').write(art['archive_download_url'])
+print(art['archive_download_url'])
+PY
+# the archive redirects to blob storage, which rejects the API token: fetch it with curl -L
+curl -sL -H "Authorization: token $TOKEN" "$(cat /tmp/art-url.txt)" -o /tmp/art.zip
+python3 - "$ROOT" <<'PY'
+import sys, os, zipfile
+root = sys.argv[1]
 z = zipfile.ZipFile('/tmp/art.zip')
 for n in z.namelist():
     if n.endswith('.apk'):
@@ -53,7 +60,8 @@ echo "== 2. sign with the app key"
 FP=$("$BT/apksigner" verify --print-certs "$APK" | grep -i "SHA-256 digest" | awk '{print $NF}' | tr -d ':')
 if [ "$FP" != "$WANT_FP" ]; then echo "WRONG KEY: $FP"; exit 1; fi
 echo "key ok $FP"
-BADGING=$("$BT/aapt2" dump badging "$APK" | head -1)
+"$BT/aapt2" dump badging "$APK" > /tmp/badging.txt 2>/dev/null || true
+BADGING=$(head -1 /tmp/badging.txt)
 echo "$BADGING"
 echo "$BADGING" | grep -q "versionCode='$VC'" || { echo "WRONG versionCode"; exit 1; }
 echo "$BADGING" | grep -q "versionName='$VN'" || { echo "WRONG versionName"; exit 1; }
@@ -82,28 +90,17 @@ assert got == sha, 'tag is not on the built commit'
 PY
 
 echo "== 4. publish the release"
-python3 - "$TOKEN" "$VN" "$TAG" "$APK" "$NOTES" "$SHA" <<'PY'
-import json, sys, urllib.request, urllib.error
-tok, vn, tag, apk, notes, sha = sys.argv[1:7]
-BASE = 'https://api.github.com/repos/mahmmudbasha2014-boop/ingoal-ci'
+python3 - "$VN" "$TAG" "$SHA" "$NOTES" > /tmp/rel.json <<'PYJSON'
+import json, sys
+vn, tag, sha, notes = sys.argv[1:5]
 body = open(notes, encoding='utf-8').read() if notes else 'IN GOAL ' + vn
-def call(url, data=None, method='GET', raw=False):
-    req = urllib.request.Request(url, data=data, method=method)
-    req.add_header('Authorization', 'Bearer ' + tok)
-    req.add_header('Accept', 'application/vnd.github+json')
-    if isinstance(data, dict):
-        req.data = json.dumps(data).encode()
-        req.add_header('Content-Type', 'application/json')
-    try:
-        with urllib.request.urlopen(req) as r:
-            return r.read() if raw else json.load(r)
-    except urllib.error.HTTPError as e:
-        print(e.code, e.read().decode()[:400])
-        raise
-rel = call(BASE + '/releases', {'tag_name': tag, 'name': 'IN GOAL ' + vn, 'body': body,
-                                'target_commitish': sha, 'prerelease': False})
-print('release', rel['html_url'])
-name = 'ingoal-' + vn + '.apk'
-up = call(rel['upload_url'].split('{')[0] + '?name=' + name, open(apk, 'rb').read(), 'POST', raw=True)
-print('asset', json.loads(up)['browser_download_url'])
-PY
+print(json.dumps({'tag_name': tag, 'name': 'IN GOAL ' + vn, 'body': body,
+                  'target_commitish': sha, 'prerelease': False}, ensure_ascii=False))
+PYJSON
+curl -s -X POST -H "Authorization: token $TOKEN" -H "Accept: application/vnd.github+json" \
+  -H "Content-Type: application/json" --data-binary @/tmp/rel.json \
+  "https://api.github.com/repos/mahmmudbasha2014-boop/ingoal-ci/releases" -o /tmp/rel-out.json
+REL=$(python3 -c "import json;d=json.load(open('/tmp/rel-out.json'));print(d.get('upload_url','').split('{')[0]);print(d.get('html_url',d.get('message','')),file=__import__('sys').stderr)")
+curl -s -X POST -H "Authorization: token $TOKEN" -H "Content-Type: application/vnd.android.package-archive" \
+  --data-binary @"$APK" "$REL?name=ingoal-$VN.apk" -o /tmp/asset-out.json
+python3 -c "import json;d=json.load(open('/tmp/asset-out.json'));print('asset', d.get('browser_download_url', d.get('message')))"
