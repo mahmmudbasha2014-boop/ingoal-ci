@@ -24,6 +24,16 @@ public final class Store {
         // older builds joined every field with "|", so rebuild the name|slug|color triples
         String[] f = raw.split("\\|");
         for (int i = 0; i + 2 < f.length; i += 3) out.add(f[i] + "|" + f[i + 1] + "|" + f[i + 2]);
+        // anything left over is kept as it was rather than dropped
+        int rest = f.length % 3;
+        if (rest > 0) {
+            StringBuilder tail = new StringBuilder();
+            for (int i = f.length - rest; i < f.length; i++) {
+                if (tail.length() > 0) tail.append('|');
+                tail.append(f[i]);
+            }
+            if (tail.toString().trim().length() > 0) out.add(tail.toString().trim());
+        }
         return out;
     }
 
@@ -110,6 +120,15 @@ public final class Store {
         }
         String[] f = raw.split("\\|");
         for (int i = 0; i + 1 < f.length; i += 2) out.add(f[i] + "|" + f[i + 1]);
+        int rest = f.length % 2;
+        if (rest > 0) {
+            StringBuilder tail = new StringBuilder();
+            for (int i = f.length - rest; i < f.length; i++) {
+                if (tail.length() > 0) tail.append('|');
+                tail.append(f[i]);
+            }
+            if (tail.toString().trim().length() > 0) out.add(tail.toString().trim());
+        }
         return out;
     }
 

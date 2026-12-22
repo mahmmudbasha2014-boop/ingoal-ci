@@ -125,6 +125,41 @@ else
 fi
 adb exec-out screencap -p > "$SHOTS/10d_myteam_persist.png"
 
+# migration: seed the exact format 2.1.7 wrote (every field joined with "|"), then open the app
+adb root >/dev/null 2>&1
+sleep 3
+adb shell am force-stop $PKG >/dev/null 2>&1
+adb shell "cat > /data/data/$PKG/shared_prefs/kora.xml" <<'XML'
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="favs">الأهلي|al-ahly|#C8102E|الزمالك|zamalek|#FFFFFF</string>
+    <string name="comps">552|الدوري المصري</string>
+</map>
+XML
+APP_UID=$(adb shell stat -c %u /data/data/$PKG | tr -d '\r')
+adb shell chown $APP_UID:$APP_UID /data/data/$PKG/shared_prefs/kora.xml
+adb shell chmod 660 /data/data/$PKG/shared_prefs/kora.xml
+adb shell am start -S -n $PKG/.MainActivity --ei tab 4 >/dev/null 2>&1
+sleep 6
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+MIG=OK
+grep -q "الأهلي" /tmp/ui.xml || MIG=NO_TEAM
+grep -q "الزمالك" /tmp/ui.xml || MIG=NO_SECOND_TEAM
+grep -q 'text="al-ahly"' /tmp/ui.xml && MIG=SLUG_LEAKED
+grep -q 'text="#C8102E"' /tmp/ui.xml && MIG=COLOR_LEAKED
+echo "MIGRATION TEAMS: $MIG"
+[ "$MIG" = "OK" ] || FAILED=$((FAILED+1))
+adb exec-out screencap -p > "$SHOTS/10e_migrated_teams.png"
+tap_text "بطولات" >/dev/null 2>&1
+sleep 3
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+if grep -q "الدوري المصري" /tmp/ui.xml 2>/dev/null && ! grep -q 'text="552"' /tmp/ui.xml 2>/dev/null; then
+  echo "MIGRATION COMPS OK"
+else
+  echo "MIGRATION COMPS BROKEN"; FAILED=$((FAILED+1))
+fi
+adb exec-out screencap -p > "$SHOTS/10f_migrated_comps.png"
+
 adb shell "am start -a android.intent.action.VIEW -d 'ingoal://open?to=search'" >/dev/null 2>&1
 shot 11_search 4 SearchActivity
 
