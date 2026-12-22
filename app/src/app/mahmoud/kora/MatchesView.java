@@ -131,7 +131,7 @@ public class MatchesView {
         Context c = act;
         List<Api.Match> filtered = new ArrayList<>();
         for (Api.Match m : raw) {
-            if (onlyMine && !(Store.isFavourite(c, m.home) || Store.isFavourite(c, m.away))) continue;
+            if (onlyMine && !(Store.isFavourite(c, m.home, m.homeId) || Store.isFavourite(c, m.away, m.awayId))) continue;
             filtered.add(m);
         }
         items = new ArrayList<>();

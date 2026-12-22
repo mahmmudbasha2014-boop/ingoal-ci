@@ -296,8 +296,8 @@ public class HomeView {
         card.addView(Ui.space(c, 14));
 
         LinearLayout teams = Ui.row(c);
-        LinearLayout right = teamBlock(c, best.home, best.homeSlug, best.homeColor);
-        LinearLayout left = teamBlock(c, best.away, best.awaySlug, best.awayColor);
+        LinearLayout right = teamBlock(c, best.home, best.homeSlug, best.homeColor, best.homeId);
+        LinearLayout left = teamBlock(c, best.away, best.awaySlug, best.awayColor, best.awayId);
         teams.addView(right, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         LinearLayout mid = Ui.col(c);
@@ -357,7 +357,7 @@ public class HomeView {
         Ui.enter(wrap, 0);
     }
 
-    private LinearLayout teamBlock(Context c, String name, String slug, String color) {
+    private LinearLayout teamBlock(Context c, String name, String slug, String color, int id) {
         LinearLayout b = Ui.col(c);
         b.setGravity(Gravity.CENTER);
         FrameLayout crest = Crests.view(c, name, slug, color, 58);
@@ -367,7 +367,7 @@ public class HomeView {
         t.setGravity(Gravity.CENTER);
         t.setMaxLines(2);
         b.addView(t);
-        b.setOnClickListener(v -> act.openTeam(name, slug, color));
+        b.setOnClickListener(v -> act.openTeam(name, slug, color, id));
         return b;
     }
 
@@ -398,7 +398,7 @@ public class HomeView {
     private int importance(Api.Match m) {
         int s = 0;
         if (m.live) s += 40;
-        if (Store.isFavourite(act, m.home) || Store.isFavourite(act, m.away)) s += 30;
+        if (Store.isFavourite(act, m.home, m.homeId) || Store.isFavourite(act, m.away, m.awayId)) s += 30;
         String[] big = {"الأهلي", "الزمالك", "بيراميدز", "ريال مدريد", "برشلونة", "ليفربول", "مانشستر سيتي",
                 "مانشستر يونايتد", "أرسنال", "تشيلسي", "بايرن ميونخ", "باريس سان جيرمان", "إنتر", "ميلان",
                 "يوفنتوس", "الهلال", "النصر", "الاتحاد"};

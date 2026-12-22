@@ -47,24 +47,53 @@ public final class Store {
         p(c).edit().putString("favs", sb.toString()).apply();
     }
 
-    public static void addFavourite(Context c, String name, String slug, String color) {
+    public static void addFavourite(Context c, String name, String slug, String color, int id) {
         Set<String> f = favourites(c);
-        for (String s : f) if (s.startsWith(name + "|")) return;
-        f.add(name + "|" + slug + "|" + color);
+        for (String s : f) if (sameFavourite(s, name, id)) return;
+        f.add(name + "|" + slug + "|" + color + "|" + id);
         setFavourites(c, f);
     }
 
-    public static void removeFavourite(Context c, String name) {
-        Set<String> f = favourites(c);
+    public static void removeFavourite(Context c, String name, int id) {
         Set<String> out = new LinkedHashSet<>();
-        for (String s : f) if (!s.startsWith(name + "|")) out.add(s);
+        for (String s : favourites(c)) if (!sameFavourite(s, name, id)) out.add(s);
         setFavourites(c, out);
     }
 
-    public static boolean isFavourite(Context c, String name) {
-        if (name == null) return false;
-        for (String s : favourites(c)) if (s.startsWith(name + "|")) return true;
+    public static boolean isFavourite(Context c, String name, int id) {
+        for (String s : favourites(c)) if (sameFavourite(s, name, id)) return true;
         return false;
+    }
+
+    /** A favourite saved before the app knew team ids gets the id the first time we see it. */
+    public static void pinFavouriteId(Context c, String name, int id) {
+        if (id <= 0) return;
+        Set<String> out = new LinkedHashSet<>();
+        boolean changed = false;
+        for (String s : favourites(c)) {
+            if (favId(s) == 0 && favName(s).equals(name)) {
+                out.add(name + "|" + favSlug(s) + "|" + favColor(s) + "|" + id);
+                changed = true;
+            } else {
+                out.add(s);
+            }
+        }
+        if (changed) setFavourites(c, out);
+    }
+
+    private static boolean sameFavourite(String entry, String name, int id) {
+        int fid = favId(entry);
+        if (id > 0 && fid > 0) return fid == id;
+        return favName(entry).equals(name);
+    }
+
+    public static int favId(String entry) {
+        String[] p = entry.split("\\|");
+        try {
+            return p.length > 3 ? Integer.parseInt(p[3].trim()) : 0;
+        } catch (Exception e) {
+            return 0;
+        }
     }
 
     public static String favName(String entry) {

@@ -442,6 +442,17 @@ public final class Api {
         return 99;
     }
 
+    /** One team, even when the feed lists several clubs under the same Arabic name. */
+    public static boolean isSide(Match m, String name, String slug, int id) {
+        if (id > 0) return m.homeId == id || m.awayId == id;
+        boolean hasSlug = slug != null && slug.length() > 0;
+        if (hasSlug && (slug.equals(m.homeSlug) || slug.equals(m.awaySlug))) return true;
+        boolean bothSlugs = m.homeSlug != null && m.homeSlug.length() > 0
+                && m.awaySlug != null && m.awaySlug.length() > 0;
+        if (hasSlug && bothSlugs) return false;
+        return name != null && (name.equals(m.home) || name.equals(m.away));
+    }
+
     private static String safeColor(String s) {
         if (s != null && s.matches("#[0-9a-fA-F]{6}")) return s;
         return "#6B3FA0";

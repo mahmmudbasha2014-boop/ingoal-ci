@@ -93,7 +93,7 @@ public class MyTeamView {
         } else if (favs.isEmpty()) {
             body.addView(Ui.empty(c, "مفيش فرق متابَعة", "افتح أي فريق من الماتشات أو الترتيب واضغط ★", "اختار من الترتيب", () -> act.select(MainActivity.TAB_TABLE, true)));
         } else {
-            for (String f : favs) body.addView(teamCard(c, Store.favName(f), Store.favSlug(f), Store.favColor(f)));
+            for (String f : favs) body.addView(teamCard(c, Store.favName(f), Store.favSlug(f), Store.favColor(f), Store.favId(f)));
         }
 
         body.addView(Ui.space(c, 6));
@@ -292,7 +292,7 @@ public class MyTeamView {
         return "#6B3FA0";
     }
 
-    private View teamCard(Context c, final String name, final String slug, final String color) {
+    private View teamCard(Context c, final String name, final String slug, final String color, final int id) {
         LinearLayout card = Ui.col(c);
         card.setPadding(T.dp(c, 16), T.dp(c, 14), T.dp(c, 16), T.dp(c, 14));
         card.setBackground(T.pressable(T.round(T.CARD, T.R_LG, c), 0x22FFFFFF));
@@ -305,15 +305,15 @@ public class MyTeamView {
         top.addView(Ui.hspace(c, 10));
         LinearLayout names = Ui.col(c);
         names.addView(Ui.text(c, name, 15f, T.INK, T.W_BOLD));
-        Api.Match next = nextFor(name);
-        Api.Match last = lastFor(name);
+        Api.Match next = nextFor(name, slug, id);
+        Api.Match last = lastFor(name, slug, id);
         names.addView(Ui.text(c, next != null ? "الجاية: " + next.compName : "مفيش ماتش قريب", 11f, T.INK_MUTE, T.W_REG));
         top.addView(names);
         top.addView(Ui.flex(c));
         TextView star = Ui.text(c, "★", 18f, T.GOLD, T.W_BOLD);
         star.setPadding(T.dp(c, 8), 0, T.dp(c, 8), 0);
         star.setOnClickListener(v -> {
-            Store.removeFavourite(act, name);
+            Store.removeFavourite(act, name, id);
             render();
         });
         top.addView(star);
@@ -327,7 +327,7 @@ public class MyTeamView {
             card.addView(Ui.space(c, 6));
             card.addView(matchLine(c, last, "آخر نتيجة"));
         }
-        card.setOnClickListener(v -> act.openTeam(name, slug, color));
+        card.setOnClickListener(v -> act.openTeam(name, slug, color, id));
         return card;
     }
 
@@ -356,20 +356,20 @@ public class MyTeamView {
         return row;
     }
 
-    private Api.Match nextFor(String team) {
+    private Api.Match nextFor(String team, String slug, int id) {
         Api.Match best = null;
         for (Api.Match m : matches) {
-            if (!m.home.equals(team) && !m.away.equals(team)) continue;
+            if (!Api.isSide(m, team, slug, id)) continue;
             if (m.finished) continue;
             if (best == null || m.kickoff < best.kickoff) best = m;
         }
         return best;
     }
 
-    private Api.Match lastFor(String team) {
+    private Api.Match lastFor(String team, String slug, int id) {
         Api.Match best = null;
         for (Api.Match m : matches) {
-            if (!m.home.equals(team) && !m.away.equals(team)) continue;
+            if (!Api.isSide(m, team, slug, id)) continue;
             if (!m.finished) continue;
             if (best == null || m.kickoff > best.kickoff) best = m;
         }

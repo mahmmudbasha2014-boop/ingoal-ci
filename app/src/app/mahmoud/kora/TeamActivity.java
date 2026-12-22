@@ -18,6 +18,7 @@ import java.util.List;
 public class TeamActivity extends Activity {
 
     private String name = "", slug = "", color = "#6B3FA0";
+    private int teamId;
     private LinearLayout body;
 
     @Override
@@ -28,6 +29,7 @@ public class TeamActivity extends Activity {
         name = getIntent().getStringExtra("name");
         slug = getIntent().getStringExtra("slug");
         color = getIntent().getStringExtra("color");
+        teamId = getIntent().getIntExtra("id", 0);
         if (name == null || name.trim().length() == 0) {
             finish();
             return;
@@ -69,7 +71,7 @@ public class TeamActivity extends Activity {
                 }
             }
             final List<Api.Match> mine = new ArrayList<>();
-            for (Api.Match m : all) if (m.home.equals(name) || m.away.equals(name)) mine.add(m);
+            for (Api.Match m : all) if (Api.isSide(m, name, slug, teamId)) mine.add(m);
             Bg.ui(() -> render(mine));
         });
     }
@@ -86,14 +88,15 @@ public class TeamActivity extends Activity {
         head.addView(Ui.space(this, 10));
         head.addView(Ui.text(this, name, 19f, T.TEXT, T.W_BLACK));
         head.addView(Ui.space(this, 10));
-        final boolean fav = Store.isFavourite(this, name);
+        if (teamId > 0) Store.pinFavouriteId(this, name, teamId);
+        final boolean fav = Store.isFavourite(this, name, teamId);
         TextView star = Ui.text(this, fav ? "★ في المتابعة" : "☆ تابع الفريق", 12f, fav ? T.BG : T.GOLD, T.W_BOLD);
         star.setPadding(T.dp(this, 16), T.dp(this, 8), T.dp(this, 16), T.dp(this, 8));
         star.setBackground(fav ? T.pressableGradient(T.GOLD, T.GOLD_DEEP, 14, this)
                 : T.pressable(T.round(0x22F5C451, 14, this), 0x22FFFFFF));
         star.setOnClickListener(v -> {
-            if (Store.isFavourite(this, name)) Store.removeFavourite(this, name);
-            else Store.addFavourite(this, name, slug, color);
+            if (Store.isFavourite(this, name, teamId)) Store.removeFavourite(this, name, teamId);
+            else Store.addFavourite(this, name, slug, color, teamId);
             render(mine);
         });
         head.addView(star);

@@ -206,7 +206,7 @@ public class TableView {
             bg.setColor(leader ? T.HEADER : (i % 2 == 0 ? T.CARD : T.CARD_SOFT));
             bg.setCornerRadius(T.dpf(c, 14));
             row.setBackground(bg);
-            row.setOnClickListener(v -> act.openTeam(r.team, r.slug, r.color));
+            row.setOnClickListener(v -> act.openTeam(r.team, r.slug, r.color, r.teamId));
 
             LinearLayout pos = Ui.row(c);
             pos.setGravity(Gravity.CENTER);

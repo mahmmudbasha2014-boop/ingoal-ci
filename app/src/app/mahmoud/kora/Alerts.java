@@ -44,8 +44,7 @@ public final class Alerts {
             for (Api.Match m : live) {
                 boolean mine = false;
                 for (String f : favs) {
-                    String n = Store.favName(f);
-                    if (n.equals(m.home) || n.equals(m.away)) mine = true;
+                    if (Api.isSide(m, Store.favName(f), Store.favSlug(f), Store.favId(f))) mine = true;
                 }
                 if (!mine || !m.hasScore()) continue;
                 String key = "score_" + m.id;

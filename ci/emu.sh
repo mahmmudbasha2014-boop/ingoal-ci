@@ -160,6 +160,26 @@ else
 fi
 adb exec-out screencap -p > "$SHOTS/10f_migrated_comps.png"
 
+# several clubs are called الأهلي; a favourite that carries the team id has to stay on the Egyptian one
+adb shell am force-stop $PKG >/dev/null 2>&1
+adb shell "cat > /data/data/$PKG/shared_prefs/kora.xml" <<'XML'
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="favs">الأهلي|al-ahly-sc|#C8102E|8200</string>
+</map>
+XML
+adb shell chown $APP_UID:$APP_UID /data/data/$PKG/shared_prefs/kora.xml
+adb shell chmod 660 /data/data/$PKG/shared_prefs/kora.xml
+adb shell am start -S -n $PKG/.MainActivity --ei tab 4 >/dev/null 2>&1
+sleep 7
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+if grep -q "السوبر السعودي" /tmp/ui.xml 2>/dev/null; then
+  echo "TEAM ID MATCH BROKEN"; FAILED=$((FAILED+1))
+else
+  echo "TEAM ID MATCH OK"
+fi
+adb exec-out screencap -p > "$SHOTS/10g_team_id_match.png"
+
 adb shell "am start -a android.intent.action.VIEW -d 'ingoal://open?to=search'" >/dev/null 2>&1
 shot 11_search 4 SearchActivity
 

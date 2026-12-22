@@ -189,15 +189,15 @@ public class MatchActivity extends Activity {
         // favourite action
         LinearLayout actions = Ui.row(this);
         actions.setPadding(T.dp(this, 16), 0, T.dp(this, 16), T.dp(this, 8));
-        actions.addView(actionChip(Store.isFavourite(this, m.home) ? "★ " + m.home : "☆ تابع " + m.home, () -> {
-            if (Store.isFavourite(this, m.home)) Store.removeFavourite(this, m.home);
-            else Store.addFavourite(this, m.home, m.homeSlug, m.homeColor);
+        actions.addView(actionChip(Store.isFavourite(this, m.home, m.homeId) ? "★ " + m.home : "☆ تابع " + m.home, () -> {
+            if (Store.isFavourite(this, m.home, m.homeId)) Store.removeFavourite(this, m.home, m.homeId);
+            else Store.addFavourite(this, m.home, m.homeSlug, m.homeColor, m.homeId);
             render();
         }));
         actions.addView(Ui.hspace(this, 8));
-        actions.addView(actionChip(Store.isFavourite(this, m.away) ? "★ " + m.away : "☆ تابع " + m.away, () -> {
-            if (Store.isFavourite(this, m.away)) Store.removeFavourite(this, m.away);
-            else Store.addFavourite(this, m.away, m.awaySlug, m.awayColor);
+        actions.addView(actionChip(Store.isFavourite(this, m.away, m.awayId) ? "★ " + m.away : "☆ تابع " + m.away, () -> {
+            if (Store.isFavourite(this, m.away, m.awayId)) Store.removeFavourite(this, m.away, m.awayId);
+            else Store.addFavourite(this, m.away, m.awaySlug, m.awayColor, m.awayId);
             render();
         }));
         body.addView(actions);

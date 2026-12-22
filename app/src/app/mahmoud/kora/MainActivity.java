@@ -348,11 +348,12 @@ public class MainActivity extends Activity {
         if (table != null) table.setComp(compId);
     }
 
-    public void openTeam(String name, String slug, String color) {
+    public void openTeam(String name, String slug, String color, int id) {
         Intent i = new Intent(this, TeamActivity.class);
         i.putExtra("name", name);
         i.putExtra("slug", slug);
         i.putExtra("color", color);
+        i.putExtra("id", id);
         startActivity(i);
     }
 
@@ -372,7 +373,7 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) {
             }
         } else if ("team".equals(to)) {
-            openTeam(u.getQueryParameter("name"), u.getQueryParameter("slug"), u.getQueryParameter("color"));
+            openTeam(u.getQueryParameter("name"), u.getQueryParameter("slug"), u.getQueryParameter("color"), 0);
         } else if ("menu".equals(to)) {
             openDrawer();
         } else if ("diag".equals(to)) {
