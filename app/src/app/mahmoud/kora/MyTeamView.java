@@ -159,7 +159,7 @@ public class MyTeamView {
             vc = pi.versionCode;
         } catch (Exception ignored) {
         }
-        about.addView(Ui.text(c, "IN GOAL · نسخة " + vn + " (" + vc + ")", 11.5f, T.INK_DIM, T.W_MED));
+        about.addView(Ui.text(c, "IN GOAL · " + vn + " (" + vc + ")", 11.5f, T.INK_DIM, T.W_MED));
         TextView src = Ui.text(c, "البيانات: 365scores · اليوم السابع · Google News", 10.5f, T.INK_MUTE, T.W_REG);
         src.setGravity(Gravity.CENTER);
         about.addView(Ui.space(c, 4));
@@ -170,13 +170,27 @@ public class MyTeamView {
         Ui.enterAll(body, 35);
     }
 
+    private String teamsWord(int n) {
+        if (n == 1) return "فريق واحد";
+        if (n == 2) return "فريقين";
+        if (n <= 10) return n + " فرق";
+        return n + " فريق";
+    }
+
+    private String compsWord(int n) {
+        if (n == 1) return "بطولة واحدة";
+        if (n == 2) return "بطولتين";
+        if (n <= 10) return n + " بطولات";
+        return n + " بطولة";
+    }
+
     private String countLine(int teams, int comps) {
         if (teams == 0 && comps == 0) return "ضيف فرقك وبطولاتك عشان تتابعها من هنا";
         StringBuilder sb = new StringBuilder();
-        if (teams > 0) sb.append(teams == 1 ? "فريق واحد" : teams + " فرق").append(" في المتابعة");
+        if (teams > 0) sb.append(teamsWord(teams)).append(" في المتابعة");
         if (comps > 0) {
             if (sb.length() > 0) sb.append(" · ");
-            sb.append(comps == 1 ? "بطولة واحدة" : comps + " بطولات");
+            sb.append(compsWord(comps));
         }
         return sb.toString();
     }
@@ -229,14 +243,22 @@ public class MyTeamView {
         lp.setMargins(T.dp(c, 16), T.dp(c, 4), T.dp(c, 16), T.dp(c, 8));
         card.setLayoutParams(lp);
 
+        FrameLayout crest = new FrameLayout(c);
         ImageView badge = new ImageView(c);
         badge.setImageDrawable(Crests.badge(name, compColor(id)));
-        card.addView(badge, new LinearLayout.LayoutParams(T.dp(c, 40), T.dp(c, 40)));
+        crest.addView(badge, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        ImageView logo = new ImageView(c);
+        crest.addView(logo, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        Crests.load(logo, Crests.compUrl(id));
+        card.addView(crest, new LinearLayout.LayoutParams(T.dp(c, 40), T.dp(c, 40)));
         card.addView(Ui.hspace(c, 12));
 
         LinearLayout texts = Ui.col(c);
         texts.addView(Ui.text(c, name, 14.5f, T.INK, T.W_BOLD));
-        texts.addView(Ui.text(c, "الترتيب", 11f, T.INK_MUTE, T.W_REG));
+        Api.Comp comp = Api.comp(id);
+        if (comp != null && comp.group != null && comp.group.length() > 0) {
+            texts.addView(Ui.text(c, comp.group, 11f, T.INK_MUTE, T.W_REG));
+        }
         card.addView(texts);
         card.addView(Ui.flex(c));
 

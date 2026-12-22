@@ -47,8 +47,10 @@ public class TableView {
         metaRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
         meta = Ui.text(c, "", 11f, T.INK_MUTE, T.W_REG);
         metaRow.addView(meta, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        star = Ui.text(c, "★", 17f, T.INK_DIM, T.W_BOLD);
-        star.setPadding(T.dp(c, 10), T.dp(c, 2), T.dp(c, 4), T.dp(c, 2));
+        star = Ui.text(c, "★", 15f, T.INK_DIM, T.W_BOLD);
+        star.setGravity(android.view.Gravity.CENTER);
+        star.setPadding(T.dp(c, 10), T.dp(c, 5), T.dp(c, 10), T.dp(c, 5));
+        star.setBackground(T.pressable(T.round(T.CARD, T.R_SM, c), 0x1AFFFFFF));
         star.setOnClickListener(v -> toggleFollow());
         metaRow.addView(star);
         root.addView(metaRow);

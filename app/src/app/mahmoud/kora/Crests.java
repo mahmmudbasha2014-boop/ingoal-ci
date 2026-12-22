@@ -198,6 +198,11 @@ public final class Crests {
     }
 
     // ---- image loading ------------------------------------------------------
+    /** Competition crest, from the same image host the team crests come from. */
+    public static String compUrl(int compId) {
+        return "https://imagecache.365scores.com/image/upload/f_png,w_160,h_160,c_limit,q_auto:eco/v1/Competitions/" + compId;
+    }
+
     public static void load(final ImageView view, final String url) {
         final String key = Integer.toHexString(url.hashCode());
         Bitmap mem = cache.get(key);
