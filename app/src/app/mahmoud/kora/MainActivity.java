@@ -342,6 +342,12 @@ public class MainActivity extends Activity {
         startActivity(i);
     }
 
+    /** Opens the tables tab on a specific competition (used by the followed-leagues list). */
+    public void openTable(int compId) {
+        select(TAB_TABLE, true);
+        if (table != null) table.setComp(compId);
+    }
+
     public void openTeam(String name, String slug, String color) {
         Intent i = new Intent(this, TeamActivity.class);
         i.putExtra("name", name);

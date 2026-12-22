@@ -29,6 +29,7 @@ public class TableView {
     private boolean loading;
     private Api.Table table;
     private View header;
+    private TextView star;
 
     public TableView(MainActivity act) {
         this.act = act;
@@ -41,9 +42,17 @@ public class TableView {
         chipScroll.addView(chips);
         root.addView(chipScroll);
 
+        LinearLayout metaRow = Ui.row(c);
+        metaRow.setPadding(T.dp(c, 18), 0, T.dp(c, 12), T.dp(c, 4));
+        metaRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
         meta = Ui.text(c, "", 11f, T.INK_MUTE, T.W_REG);
-        meta.setPadding(T.dp(c, 18), 0, T.dp(c, 18), T.dp(c, 6));
-        root.addView(meta);
+        metaRow.addView(meta, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        star = Ui.text(c, "★", 17f, T.INK_DIM, T.W_BOLD);
+        star.setPadding(T.dp(c, 10), T.dp(c, 2), T.dp(c, 4), T.dp(c, 2));
+        star.setOnClickListener(v -> toggleFollow());
+        metaRow.addView(star);
+        root.addView(metaRow);
+        syncStar();
 
         header = headerRow(c);
         root.addView(header);
@@ -63,6 +72,34 @@ public class TableView {
         return root;
     }
 
+    /** Jump to another competition from outside the tab. */
+    public void setComp(int id) {
+        if (id == compId) return;
+        compId = id;
+        buildChips();
+        syncStar();
+        refresh(true);
+    }
+
+    private void toggleFollow() {
+        Api.Comp comp = Api.comp(compId);
+        String name = comp != null ? comp.name : "البطولة";
+        if (Store.isCompFollowed(act, compId)) {
+            Store.unfollowComp(act, compId);
+            act.showToast("شيلنا " + name + " من المتابعة");
+        } else {
+            Store.followComp(act, compId, name);
+            act.showToast("بقيت بتتابع " + name);
+        }
+        syncStar();
+    }
+
+    private void syncStar() {
+        if (star == null) return;
+        boolean on = Store.isCompFollowed(act, compId);
+        star.setTextColor(on ? T.GOLD : T.INK_DIM);
+    }
+
     private void buildChips() {
         Context c = act;
         chips.removeAllViews();
@@ -77,6 +114,7 @@ public class TableView {
                 if (compId == comp.id) return;
                 compId = comp.id;
                 buildChips();
+                syncStar();
                 refresh(true);
             });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);

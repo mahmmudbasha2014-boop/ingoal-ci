@@ -101,6 +101,15 @@ shot 09_transfers 8 MainActivity
 adb shell am start -S -n $PKG/.MainActivity --ei tab 4 >/dev/null 2>&1
 shot 10_myteam 6 MainActivity
 
+# follow a league from the tables tab, then check the circles in فريقي pick it up
+adb shell am start -S -n $PKG/.MainActivity --ei tab 2 >/dev/null 2>&1
+sleep 9
+tap_text "★" && shot 10a_table_star 3 MainActivity
+adb shell am start -S -n $PKG/.MainActivity --ei tab 4 >/dev/null 2>&1
+sleep 3
+tap_text "بطولات" && shot 10b_myteam_comps 4 MainActivity
+tap_text "فرق" && shot 10c_myteam_teams 3 MainActivity
+
 adb shell "am start -a android.intent.action.VIEW -d 'ingoal://open?to=search'" >/dev/null 2>&1
 shot 11_search 4 SearchActivity
 

@@ -6,6 +6,8 @@ import android.net.Uri;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -22,6 +24,7 @@ public class MyTeamView {
     private final LinearLayout body;
     private long loadedAt;
     private boolean loading;
+    private boolean showingComps;
 
     public MyTeamView(MainActivity act) {
         this.act = act;
@@ -67,18 +70,27 @@ public class MyTeamView {
         Context c = act;
         body.removeAllViews();
         Set<String> favs = Store.favourites(c);
+        Set<String> comps = Store.comps(c);
 
         LinearLayout head = Ui.col(c);
         head.setPadding(T.dp(c, 18), T.dp(c, 14), T.dp(c, 18), 0);
         head.addView(Ui.text(c, "فريقي", 19f, T.INK, T.W_BLACK));
-        TextView sub = Ui.text(c, favs.isEmpty() ? "ضيف فرقك عشان تتابعها من هنا" : favs.size() + " فريق في المتابعة", 11.5f, T.INK_MUTE, T.W_REG);
+        TextView sub = Ui.text(c, countLine(favs.size(), comps.size()), 11.5f, T.INK_MUTE, T.W_REG);
         sub.setPadding(0, T.dp(c, 4), 0, 0);
         head.addView(sub);
         body.addView(head);
 
-        body.addView(Ui.space(c, 10));
+        body.addView(Ui.space(c, 6));
+        body.addView(circles(c));
+        body.addView(Ui.space(c, 6));
 
-        if (favs.isEmpty()) {
+        if (showingComps) {
+            if (comps.isEmpty()) {
+                body.addView(Ui.empty(c, "مفيش بطولات متابَعة", "افتح الترتيب واضغط ★ جنب اسم البطولة", "افتح الترتيب", () -> act.select(MainActivity.TAB_TABLE, true)));
+            } else {
+                for (String e : comps) body.addView(compCard(c, Store.compId(e), Store.compName(e)));
+            }
+        } else if (favs.isEmpty()) {
             body.addView(Ui.empty(c, "مفيش فرق متابَعة", "افتح أي فريق من الماتشات أو الترتيب واضغط ★", "اختار من الترتيب", () -> act.select(MainActivity.TAB_TABLE, true)));
         } else {
             for (String f : favs) body.addView(teamCard(c, Store.favName(f), Store.favSlug(f), Store.favColor(f)));
@@ -139,7 +151,15 @@ public class MyTeamView {
         LinearLayout about = Ui.col(c);
         about.setGravity(Gravity.CENTER);
         about.setPadding(T.dp(c, 16), T.dp(c, 18), T.dp(c, 16), 0);
-        about.addView(Ui.text(c, "IN GOAL · نسخة 2.0 (30)", 11.5f, T.INK_DIM, T.W_MED));
+        String vn = "2.1";
+        int vc = 0;
+        try {
+            android.content.pm.PackageInfo pi = c.getPackageManager().getPackageInfo(c.getPackageName(), 0);
+            if (pi.versionName != null) vn = pi.versionName;
+            vc = pi.versionCode;
+        } catch (Exception ignored) {
+        }
+        about.addView(Ui.text(c, "IN GOAL · نسخة " + vn + " (" + vc + ")", 11.5f, T.INK_DIM, T.W_MED));
         TextView src = Ui.text(c, "البيانات: 365scores · اليوم السابع · Google News", 10.5f, T.INK_MUTE, T.W_REG);
         src.setGravity(Gravity.CENTER);
         about.addView(Ui.space(c, 4));
@@ -148,6 +168,106 @@ public class MyTeamView {
 
         body.addView(Ui.space(c, 24));
         Ui.enterAll(body, 35);
+    }
+
+    private String countLine(int teams, int comps) {
+        if (teams == 0 && comps == 0) return "ضيف فرقك وبطولاتك عشان تتابعها من هنا";
+        StringBuilder sb = new StringBuilder();
+        if (teams > 0) sb.append(teams == 1 ? "فريق واحد" : teams + " فرق").append(" في المتابعة");
+        if (comps > 0) {
+            if (sb.length() > 0) sb.append(" · ");
+            sb.append(comps == 1 ? "بطولة واحدة" : comps + " بطولات");
+        }
+        return sb.toString();
+    }
+
+    private View circles(Context c) {
+        LinearLayout row = Ui.row(c);
+        row.setGravity(Gravity.CENTER);
+        row.setPadding(T.dp(c, 18), T.dp(c, 4), T.dp(c, 18), T.dp(c, 4));
+        row.addView(circle(c, R.drawable.ic_star, "فرق", !showingComps, () -> {
+            if (!showingComps) return;
+            showingComps = false;
+            render();
+        }));
+        row.addView(Ui.hspace(c, 30));
+        row.addView(circle(c, R.drawable.ic_trophy, "بطولات", showingComps, () -> {
+            if (showingComps) return;
+            showingComps = true;
+            render();
+        }));
+        return row;
+    }
+
+    private View circle(Context c, int icon, String label, boolean on, final Runnable tap) {
+        LinearLayout col = Ui.col(c);
+        col.setGravity(Gravity.CENTER);
+        FrameLayout disc = new FrameLayout(c);
+        int d = T.dp(c, 58);
+        disc.setLayoutParams(new LinearLayout.LayoutParams(d, d));
+        disc.setBackground(on ? T.pressableGradient(T.GOLD, T.GOLD_DEEP, 29, c)
+                : T.pressable(T.round(T.CARD, 29, c), 0x1AFFFFFF));
+        ImageView ic = Ui.icon(c, icon, on ? T.BG : T.INK_DIM, 24, 0);
+        FrameLayout.LayoutParams ilp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ilp.gravity = Gravity.CENTER;
+        disc.addView(ic, ilp);
+        disc.setOnClickListener(v -> tap.run());
+        col.addView(disc);
+        TextView t = Ui.text(c, label, 11.5f, on ? T.INK : T.INK_MUTE, on ? T.W_BOLD : T.W_MED);
+        t.setPadding(0, T.dp(c, 6), 0, 0);
+        col.addView(t);
+        col.setOnClickListener(v -> tap.run());
+        return col;
+    }
+
+    private View compCard(Context c, final int id, final String name) {
+        LinearLayout card = Ui.row(c);
+        card.setPadding(T.dp(c, 16), T.dp(c, 12), T.dp(c, 14), T.dp(c, 12));
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setBackground(T.pressable(T.round(T.CARD, T.R_LG, c), 0x22FFFFFF));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(T.dp(c, 16), T.dp(c, 4), T.dp(c, 16), T.dp(c, 8));
+        card.setLayoutParams(lp);
+
+        ImageView badge = new ImageView(c);
+        badge.setImageDrawable(Crests.badge(name, compColor(id)));
+        card.addView(badge, new LinearLayout.LayoutParams(T.dp(c, 40), T.dp(c, 40)));
+        card.addView(Ui.hspace(c, 12));
+
+        LinearLayout texts = Ui.col(c);
+        texts.addView(Ui.text(c, name, 14.5f, T.INK, T.W_BOLD));
+        texts.addView(Ui.text(c, "الترتيب", 11f, T.INK_MUTE, T.W_REG));
+        card.addView(texts);
+        card.addView(Ui.flex(c));
+
+        TextView open = Ui.text(c, "الترتيب", 11.5f, T.GOLD, T.W_BOLD);
+        open.setPadding(T.dp(c, 12), T.dp(c, 6), T.dp(c, 12), T.dp(c, 6));
+        open.setBackground(T.round(0xFF170F26, T.R_SM, c));
+        open.setOnClickListener(v -> act.openTable(id));
+        card.addView(open);
+
+        TextView star = Ui.text(c, "★", 17f, T.GOLD, T.W_BOLD);
+        star.setPadding(T.dp(c, 10), 0, T.dp(c, 2), 0);
+        star.setOnClickListener(v -> {
+            Store.unfollowComp(act, id);
+            act.showToast("شيلنا " + name + " من المتابعة");
+            render();
+        });
+        card.addView(star);
+
+        card.setOnClickListener(v -> act.openTable(id));
+        return card;
+    }
+
+    private String compColor(int id) {
+        Api.Comp comp = Api.comp(id);
+        String g = comp != null ? comp.group : "";
+        if ("مصري".equals(g)) return "#D32F2F";
+        if ("أفريقي".equals(g)) return "#2E7D32";
+        if ("أوروبي".equals(g)) return "#3F51B5";
+        if ("عربي".equals(g)) return "#00897B";
+        if ("عالمي".equals(g)) return "#6A1B9A";
+        return "#6B3FA0";
     }
 
     private View teamCard(Context c, final String name, final String slug, final String color) {

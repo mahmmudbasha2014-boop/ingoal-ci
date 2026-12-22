@@ -93,4 +93,51 @@ public final class Store {
         long h = min / 60;
         return "آخر تحديث من " + h + " ساعة";
     }
+
+    // ---- followed competitions: stored as "id|name" -------------------------
+    public static Set<String> comps(Context c) {
+        Set<String> out = new LinkedHashSet<>();
+        String raw = p(c).getString("comps", "");
+        if (raw != null && raw.length() > 0) {
+            for (String s : raw.split("\\|")) if (s.trim().length() > 0) out.add(s.trim());
+        }
+        return out;
+    }
+
+    private static void setComps(Context c, Set<String> comps) {
+        StringBuilder sb = new StringBuilder();
+        for (String s : comps) {
+            if (sb.length() > 0) sb.append('|');
+            sb.append(s);
+        }
+        p(c).edit().putString("comps", sb.toString()).apply();
+    }
+
+    public static void followComp(Context c, int id, String name) {
+        Set<String> s = comps(c);
+        for (String e : s) if (compId(e) == id) return;
+        s.add(id + "|" + name);
+        setComps(c, s);
+    }
+
+    public static void unfollowComp(Context c, int id) {
+        Set<String> out = new LinkedHashSet<>();
+        for (String e : comps(c)) if (compId(e) != id) out.add(e);
+        setComps(c, out);
+    }
+
+    public static boolean isCompFollowed(Context c, int id) {
+        for (String e : comps(c)) if (compId(e) == id) return true;
+        return false;
+    }
+
+    public static int compId(String entry) {
+        int i = entry.indexOf('|');
+        try { return Integer.parseInt(i > 0 ? entry.substring(0, i) : entry); } catch (Exception e) { return -1; }
+    }
+
+    public static String compName(String entry) {
+        int i = entry.indexOf('|');
+        return i > 0 ? entry.substring(i + 1) : entry;
+    }
 }
