@@ -124,6 +124,11 @@ else
   echo "FOLLOW PERSIST LOST"; FAILED=$((FAILED+1))
 fi
 adb exec-out screencap -p > "$SHOTS/10d_myteam_persist.png"
+if grep -qE 'text="[0-9]{3,4}"' /tmp/ui.xml 2>/dev/null; then
+  echo "GHOST CARD"; FAILED=$((FAILED+1))
+else
+  echo "NO GHOST CARD"
+fi
 
 # migration: seed the exact format 2.1.7 wrote (every field joined with "|"), then open the app
 adb root >/dev/null 2>&1
@@ -165,7 +170,7 @@ adb shell am force-stop $PKG >/dev/null 2>&1
 adb shell "cat > /data/data/$PKG/shared_prefs/kora.xml" <<'XML'
 <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
 <map>
-    <string name="favs">الأهلي|al-ahly-sc|#C8102E|8200</string>
+    <string name="favs2">الأهلي|al-ahly-sc|#C8102E|8200</string>
 </map>
 XML
 adb shell chown $APP_UID:$APP_UID /data/data/$PKG/shared_prefs/kora.xml

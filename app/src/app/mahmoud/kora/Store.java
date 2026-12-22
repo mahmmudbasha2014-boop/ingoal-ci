@@ -13,14 +13,19 @@ public final class Store {
         return c.getSharedPreferences("kora", Context.MODE_PRIVATE);
     }
 
+    /** The new list lives under its own key, so the old single-string format can never be misread. */
+    private static final String FAVS = "favs2", FAVS_OLD = "favs";
+    private static final String COMPS = "comps2", COMPS_OLD = "comps";
+
     public static Set<String> favourites(Context c) {
         Set<String> out = new LinkedHashSet<>();
-        String raw = p(c).getString("favs", "");
-        if (raw == null || raw.length() == 0) return out;
-        if (raw.indexOf('\n') >= 0) {
-            for (String s : raw.split("\n")) if (s.trim().length() > 0) out.add(s.trim());
+        String fresh = p(c).getString(FAVS, null);
+        if (fresh != null) {
+            for (String s : fresh.split("\n")) if (s.trim().length() > 0) out.add(s.trim());
             return out;
         }
+        String raw = p(c).getString(FAVS_OLD, "");
+        if (raw == null || raw.length() == 0) return out;
         // older builds joined every field with "|", so rebuild the name|slug|color triples
         String[] f = raw.split("\\|");
         for (int i = 0; i + 2 < f.length; i += 3) out.add(f[i] + "|" + f[i + 1] + "|" + f[i + 2]);
@@ -44,7 +49,7 @@ public final class Store {
             if (sb.length() > 0) sb.append('\n');
             sb.append(s);
         }
-        p(c).edit().putString("favs", sb.toString()).apply();
+        p(c).edit().putString(FAVS, sb.toString()).apply();
     }
 
     public static void addFavourite(Context c, String name, String slug, String color, int id) {
@@ -141,12 +146,13 @@ public final class Store {
     // ---- followed competitions: stored as "id|name" -------------------------
     public static Set<String> comps(Context c) {
         Set<String> out = new LinkedHashSet<>();
-        String raw = p(c).getString("comps", "");
-        if (raw == null || raw.length() == 0) return out;
-        if (raw.indexOf('\n') >= 0) {
-            for (String s : raw.split("\n")) if (s.trim().length() > 0) out.add(s.trim());
+        String fresh = p(c).getString(COMPS, null);
+        if (fresh != null) {
+            for (String s : fresh.split("\n")) if (s.trim().length() > 0) out.add(s.trim());
             return out;
         }
+        String raw = p(c).getString(COMPS_OLD, "");
+        if (raw == null || raw.length() == 0) return out;
         String[] f = raw.split("\\|");
         for (int i = 0; i + 1 < f.length; i += 2) out.add(f[i] + "|" + f[i + 1]);
         int rest = f.length % 2;
@@ -167,7 +173,7 @@ public final class Store {
             if (sb.length() > 0) sb.append('\n');
             sb.append(s);
         }
-        p(c).edit().putString("comps", sb.toString()).apply();
+        p(c).edit().putString(COMPS, sb.toString()).apply();
     }
 
     public static void followComp(Context c, int id, String name) {
