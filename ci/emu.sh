@@ -110,6 +110,21 @@ sleep 3
 tap_text "بطولات" && shot 10b_myteam_comps 4 MainActivity
 tap_text "فرق" && shot 10c_myteam_teams 3 MainActivity
 
+# a followed league has to survive the app being killed and opened again
+adb shell am force-stop $PKG >/dev/null 2>&1
+sleep 1
+adb shell am start -S -n $PKG/.MainActivity --ei tab 4 >/dev/null 2>&1
+sleep 5
+tap_text "بطولات" >/dev/null 2>&1
+sleep 3
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+if grep -q "الدوري المصري" /tmp/ui.xml 2>/dev/null; then
+  echo "FOLLOW PERSIST OK"
+else
+  echo "FOLLOW PERSIST LOST"; FAILED=$((FAILED+1))
+fi
+adb exec-out screencap -p > "$SHOTS/10d_myteam_persist.png"
+
 adb shell "am start -a android.intent.action.VIEW -d 'ingoal://open?to=search'" >/dev/null 2>&1
 shot 11_search 4 SearchActivity
 
