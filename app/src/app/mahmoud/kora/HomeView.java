@@ -25,11 +25,17 @@ public class HomeView {
     private final MainActivity act;
     private final ScrollView scroll;
     private final LinearLayout body;
+    private final LinearLayout matchesHolder;
     private final FrameLayout heroHolder;
     private final LinearLayout liveHolder;
     private final LinearLayout sliderHolder;
+    private final LinearLayout teamsHolder;
     private final LinearLayout newsHolder;
+    private final LinearLayout newsListHolder;
     private final TextView updated;
+    private final java.util.Map<Integer, List<Api.Match>> dayCache = new java.util.HashMap<>();
+    private int dayOffset = 0;
+    private int fSection = 0, fRange = 0;
 
     private List<Api.Match> today = new ArrayList<>();
     private List<Api.News> news = new ArrayList<>();
@@ -47,6 +53,9 @@ public class HomeView {
         scroll = Ui.scroll(c);
         scroll.addView(body);
 
+        matchesHolder = Ui.col(c);
+        body.addView(matchesHolder);
+
         heroHolder = new FrameLayout(c);
         body.addView(heroHolder);
 
@@ -56,8 +65,13 @@ public class HomeView {
         sliderHolder = Ui.col(c);
         body.addView(sliderHolder);
 
+        teamsHolder = Ui.col(c);
+        body.addView(teamsHolder);
+
         newsHolder = Ui.col(c);
         body.addView(newsHolder);
+
+        newsListHolder = Ui.col(c);
 
         updated = Ui.text(c, "", 11f, T.INK_MUTE, T.W_REG);
         LinearLayout foot = Ui.col(c);
@@ -137,8 +151,12 @@ public class HomeView {
                 loading = false;
                 if (dayFinal != null) {
                     today = dayFinal;
+                    dayCache.put(0, dayFinal);
+                    if (tomorrowFinal != null) dayCache.put(1, tomorrowFinal);
+                    buildMatchesStrip(dayFinal, dayOffset);
                     buildHero(dayFinal, tomorrowFinal);
                     buildLive(dayFinal);
+                    buildTeams(dayFinal);
                 } else {
                     heroFailure(matchError);
                 }
@@ -595,13 +613,73 @@ public class HomeView {
     // ---- news list ----------------------------------------------------------
     private void buildNews(List<Api.News> items) {
         Context c = act;
+        news = items;
         newsHolder.removeAllViews();
-        newsHolder.addView(Ui.sectionHeader(c, "آخر أخبار الكورة", "كل الأخبار"));
-        LinearLayout list = Ui.col(c);
-        list.setPadding(T.dp(c, 16), 0, T.dp(c, 16), 0);
+        newsHolder.addView(Ui.sectionHeader(c, "آخر أخبار الكورة", null));
+        buildFilterBar(c);
+        newsHolder.addView(newsListHolder);
+        renderNews();
+    }
+
+    private void buildFilterBar(Context c) {
+        LinearLayout wrap = Ui.col(c);
+        wrap.setPadding(T.dp(c, 16), 0, T.dp(c, 16), T.dp(c, 4));
+        String[] secs = {"كل الأخبار", "مصر", "العالم"};
+        LinearLayout row1 = Ui.row(c);
+        for (int i = 0; i < secs.length; i++) {
+            final int idx = i;
+            row1.addView(chip(c, secs[i], fSection == idx, () -> { fSection = idx; renderNews(); }));
+        }
+        wrap.addView(row1);
+        wrap.addView(Ui.space(c, 6));
+        String[] ranges = {"كل الفترات", "اليوم", "الأسبوع", "الشهر"};
+        LinearLayout row2 = Ui.row(c);
+        for (int i = 0; i < ranges.length; i++) {
+            final int idx = i;
+            row2.addView(chip(c, ranges[i], fRange == idx, () -> { fRange = idx; renderNews(); }));
+        }
+        HorizontalScrollView hs = Ui.hscroll(c);
+        hs.addView(row2);
+        wrap.addView(hs);
+        newsHolder.addView(wrap);
+    }
+
+    private View chip(Context c, String label, boolean on, Runnable click) {
+        TextView t = Ui.text(c, label, 11.5f, on ? T.BG : T.INK_DIM, on ? T.W_BOLD : T.W_MED);
+        t.setPadding(T.dp(c, 12), T.dp(c, 6), T.dp(c, 12), T.dp(c, 6));
+        if (on) t.setBackground(T.pressableGradient(T.GOLD, T.GOLD_DEEP, 12, c));
+        else t.setBackground(T.pressable(T.round(T.CARD_SOFT, 12, c), 0x1A000000));
+        t.setOnClickListener(v -> click.run());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMarginEnd(T.dp(c, 6));
+        t.setLayoutParams(lp);
+        return t;
+    }
+
+    private void renderNews() {
+        Context c = act;
+        newsListHolder.removeAllViews();
+        long now = System.currentTimeMillis();
+        List<Api.News> items = new ArrayList<>();
+        for (Api.News n : news) {
+            if (fSection == 1 && !n.local) continue;
+            if (fSection == 2 && n.local) continue;
+            if (fRange > 0) {
+                long age = now - n.time;
+                long limit = fRange == 1 ? 24L * 3600_000 : fRange == 2 ? 7L * 24 * 3600_000 : 30L * 24 * 3600_000;
+                if (age > limit) continue;
+            }
+            items.add(n);
+        }
         List<Api.News> ordered = new ArrayList<>();
         for (Api.News n : items) if (n.image != null && n.image.startsWith("http")) ordered.add(n);
         for (Api.News n : items) if (n.image == null || !n.image.startsWith("http")) ordered.add(n);
+        if (ordered.isEmpty()) {
+            newsListHolder.addView(Ui.empty(c, "مفيش أخبار في الفلتر ده", "جرّب فلتر أوسع أو ارجع لكل الأخبار", "اعرض الكل", () -> { fSection = 0; fRange = 0; buildNews(news); }));
+            return;
+        }
+        LinearLayout list = Ui.col(c);
+        list.setPadding(T.dp(c, 16), 0, T.dp(c, 16), 0);
         int shown = 0;
         for (final Api.News n : ordered) {
             if (shown >= 14) break;
@@ -609,12 +687,151 @@ public class HomeView {
             list.addView(Ui.space(c, 10));
             shown++;
         }
-        if (shown == 0) {
-            newsHolder.addView(Ui.empty(c, "مفيش أخبار دلوقتي", "جرّب تحديث بعد شوية", null, null));
-            return;
-        }
-        newsHolder.addView(list);
+        newsListHolder.addView(list);
         Ui.enterAll(list, 30);
+    }
+
+    // ---- day strip ----------------------------------------------------------
+    private void loadStrip(final int off) {
+        dayOffset = off;
+        List<Api.Match> cached = dayCache.get(off);
+        buildMatchesStrip(cached, off);
+        if (cached != null) return;
+        Bg.run(() -> {
+            List<Api.Match> got = null;
+            try {
+                got = Api.matches(off, false);
+            } catch (Exception e) {
+                android.util.Log.w("Kora", "day strip failed: " + e);
+            }
+            final List<Api.Match> res = got;
+            Bg.ui(() -> {
+                if (res != null) dayCache.put(off, res);
+                if (dayOffset == off) buildMatchesStrip(res, off);
+            });
+        });
+    }
+
+    private void buildMatchesStrip(List<Api.Match> day, int offset) {
+        Context c = act;
+        matchesHolder.removeAllViews();
+        LinearLayout head = Ui.row(c);
+        head.setPadding(T.dp(c, 16), T.dp(c, 10), T.dp(c, 16), T.dp(c, 6));
+        for (int i = -1; i <= 1; i++) {
+            final int off = i;
+            boolean on = off == offset;
+            TextView tab = Ui.text(c, Ui2.dayTab(i), 12f, on ? T.BG : T.TEXT_DIM, on ? T.W_BOLD : T.W_MED);
+            tab.setPadding(T.dp(c, 16), T.dp(c, 7), T.dp(c, 16), T.dp(c, 7));
+            if (on) tab.setBackground(T.pressableGradient(T.GOLD, T.GOLD_DEEP, 13, c));
+            else tab.setBackground(T.pressable(T.round(0x14FFFFFF, 13, c), 0x22FFFFFF));
+            tab.setOnClickListener(v -> loadStrip(off));
+            head.addView(tab);
+            head.addView(Ui.hspace(c, 8));
+        }
+        matchesHolder.addView(head);
+
+        LinearLayout card = Ui.col(c);
+        card.setBackground(T.round(T.CARD, T.R_LG, c));
+        card.setElevation(T.dpf(c, 1.2f));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(T.dp(c, 16), 0, T.dp(c, 16), T.dp(c, 6));
+        card.setLayoutParams(lp);
+
+        if (day == null) {
+            TextView wait = Ui.text(c, "بيتحمّل…", 12f, T.INK_MUTE, T.W_REG);
+            wait.setPadding(T.dp(c, 14), T.dp(c, 14), T.dp(c, 14), T.dp(c, 14));
+            card.addView(wait);
+        } else if (day.isEmpty()) {
+            TextView none = Ui.text(c, "مفيش مباريات في اليوم ده", 12f, T.INK_MUTE, T.W_REG);
+            none.setPadding(T.dp(c, 14), T.dp(c, 14), T.dp(c, 14), T.dp(c, 14));
+            card.addView(none);
+        } else {
+            int shown = 0;
+            for (final Api.Match m : day) {
+                if (shown == 3) break;
+                card.addView(matchStripRow(c, m));
+                if (shown < 2) Ui.hairline(c, card);
+                shown++;
+            }
+            TextView all = Ui.text(c, "كل المباريات", 12f, T.GOLD_DEEP, T.W_BOLD);
+            all.setPadding(T.dp(c, 14), T.dp(c, 9), T.dp(c, 14), T.dp(c, 11));
+            all.setGravity(Gravity.CENTER);
+            all.setOnClickListener(v -> act.select(1, true));
+            card.addView(all);
+        }
+        matchesHolder.addView(card);
+    }
+
+    private View matchStripRow(Context c, final Api.Match m) {
+        LinearLayout row = Ui.row(c);
+        row.setPadding(T.dp(c, 12), T.dp(c, 9), T.dp(c, 12), T.dp(c, 9));
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setOnClickListener(v -> act.openMatch(m.id));
+        Ui.press(row);
+
+        TextView home = Ui.text(c, m.home, 11.5f, T.INK, T.W_MED);
+        home.setSingleLine(true);
+        home.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        row.addView(home, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(Crests.view(c, m.home, m.homeSlug, m.homeColor, 22));
+
+        TextView mid = Ui.text(c, stripMid(m), 12f, m.live ? T.LIVE : T.INK, T.W_BOLD);
+        mid.setGravity(Gravity.CENTER);
+        mid.setMinWidth(T.dp(c, 58));
+        mid.setPadding(T.dp(c, 8), 0, T.dp(c, 8), 0);
+        row.addView(mid);
+
+        row.addView(Crests.view(c, m.away, m.awaySlug, m.awayColor, 22));
+        TextView away = Ui.text(c, m.away, 11.5f, T.INK, T.W_MED);
+        away.setSingleLine(true);
+        away.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        row.addView(away, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        return row;
+    }
+
+    private String stripMid(Api.Match m) {
+        if (m.live) return m.minute.length() == 0 ? "مباشر" : m.minute;
+        if (m.finished && m.hasScore()) return m.hs + " - " + m.as;
+        return Ui2.clock(m.kickoff);
+    }
+
+    // ---- teams of the day ---------------------------------------------------
+    private void buildTeams(List<Api.Match> day) {
+        Context c = act;
+        teamsHolder.removeAllViews();
+        if (day == null || day.isEmpty()) return;
+        java.util.LinkedHashMap<Integer, String[]> teams = new java.util.LinkedHashMap<>();
+        for (Api.Match m : day) {
+            if (!teams.containsKey(m.homeId)) teams.put(m.homeId, new String[]{m.home, m.homeSlug, m.homeColor});
+            if (!teams.containsKey(m.awayId)) teams.put(m.awayId, new String[]{m.away, m.awaySlug, m.awayColor});
+            if (teams.size() >= 14) break;
+        }
+        if (teams.size() < 3) return;
+        teamsHolder.addView(Ui.sectionHeader(c, "فرق اليوم", null));
+        HorizontalScrollView h = Ui.hscroll(c);
+        LinearLayout strip = Ui.row(c);
+        strip.setPadding(T.dp(c, 16), 0, T.dp(c, 16), T.dp(c, 6));
+        for (java.util.Map.Entry<Integer, String[]> e : teams.entrySet()) {
+            final String[] t = e.getValue();
+            final int id = e.getKey();
+            LinearLayout cell = Ui.col(c);
+            cell.setGravity(Gravity.CENTER);
+            cell.setLayoutParams(new LinearLayout.LayoutParams(T.dp(c, 68), ViewGroup.LayoutParams.WRAP_CONTENT));
+            cell.addView(Crests.view(c, t[0], t[1], t[2], 46));
+            TextView nm = Ui.text(c, t[0], 9.5f, T.INK_DIM, T.W_MED);
+            nm.setGravity(Gravity.CENTER);
+            nm.setSingleLine(true);
+            nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            nm.setPadding(T.dp(c, 2), T.dp(c, 4), T.dp(c, 2), 0);
+            cell.addView(nm, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            cell.setOnClickListener(v -> act.openTeam(t[0], t[1], t[2], id));
+            Ui.press(cell);
+            strip.addView(cell);
+            strip.addView(Ui.hspace(c, 4));
+        }
+        h.addView(strip);
+        teamsHolder.addView(h);
+        Ui.enterAll(strip, 25);
     }
 
     private View newsRow(Context c, final Api.News n) {

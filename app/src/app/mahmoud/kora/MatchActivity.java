@@ -439,7 +439,14 @@ public class MatchActivity extends Activity {
 
     private void statsTab(LinearLayout parent) {
         if (detail.stats.isEmpty()) {
-            parent.addView(Ui.empty(this, "الأرقام مش متاحة", "بتظهر بعد ما الماتش يبدأ", null, null));
+            Api.Match sm = detail.m;
+            if (sm != null && sm.finished) {
+                parent.addView(Ui.empty(this, "مفيش أرقام للماتش ده", "المصدر مبعتش أرقام الماتش ده", null, null));
+            } else if (sm != null && sm.live) {
+                parent.addView(Ui.empty(this, "الأرقام لسه بتوصل", "المصدر بيبعت الأرقام أول بأول", null, null));
+            } else {
+                parent.addView(Ui.empty(this, "الأرقام مش متاحة", "بتظهر بعد ما الماتش يبدأ", null, null));
+            }
             return;
         }
         for (String[] s : detail.stats) {
