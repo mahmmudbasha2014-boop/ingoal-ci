@@ -6,6 +6,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
@@ -21,10 +22,13 @@ public class MatchesView {
     private final MainActivity act;
     private final LinearLayout root;
     private final LinearLayout chips;
+    private final LinearLayout filters;
     private final ListView list;
     private final TextView meta;
     private int day = 0;
     private boolean onlyMine = false;
+    private boolean liveOnly = false;
+    private String compFilter = null;
     private long loadedAt;
     private boolean loading;
     private List<Object> items = new ArrayList<>();
@@ -38,6 +42,12 @@ public class MatchesView {
         chips = Ui.row(c);
         chips.setPadding(T.dp(c, 16), T.dp(c, 8), T.dp(c, 16), T.dp(c, 4));
         root.addView(chips);
+
+        filters = Ui.row(c);
+        filters.setPadding(T.dp(c, 10), 0, T.dp(c, 10), T.dp(c, 2));
+        HorizontalScrollView fscroll = Ui.hscroll(c);
+        fscroll.addView(filters);
+        root.addView(fscroll);
 
         meta = Ui.text(c, "", 11f, T.INK_MUTE, T.W_REG);
         meta.setPadding(T.dp(c, 18), 0, T.dp(c, 18), T.dp(c, 6));
@@ -127,18 +137,57 @@ public class MatchesView {
         });
     }
 
+    private void buildFilters() {
+        Context c = act;
+        filters.removeAllViews();
+        java.util.LinkedHashMap<String, Boolean> comps = new java.util.LinkedHashMap<>();
+        for (Api.Match m : raw) {
+            if (m.compName != null && m.compName.length() > 0) comps.put(m.compName, true);
+            if (comps.size() >= 10) break;
+        }
+        filters.addView(filterChip("كل البطولات", compFilter == null, () -> { compFilter = null; buildFilters(); applyFilter(); }));
+        filters.addView(filterChip("مباشر فقط", liveOnly, () -> { liveOnly = !liveOnly; buildFilters(); applyFilter(); }));
+        if (comps.size() > 1) {
+            for (final String name : comps.keySet()) {
+                filters.addView(filterChip(name, name.equals(compFilter), () -> { compFilter = name; buildFilters(); applyFilter(); }));
+            }
+        }
+    }
+
+    private View filterChip(String label, boolean on, Runnable click) {
+        Context c = act;
+        TextView t = Ui.text(c, label, 11f, on ? T.BG : T.INK_DIM, on ? T.W_BOLD : T.W_MED);
+        t.setPadding(T.dp(c, 11), T.dp(c, 5), T.dp(c, 11), T.dp(c, 5));
+        if (on) t.setBackground(T.pressableGradient(T.GOLD, T.GOLD_DEEP, 11, c));
+        else t.setBackground(T.pressable(T.round(T.CARD, 11, c), 0x1A000000));
+        t.setOnClickListener(v -> click.run());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMarginEnd(T.dp(c, 6));
+        t.setLayoutParams(lp);
+        return t;
+    }
+
     private void applyFilter() {
         Context c = act;
+        buildFilters();
         List<Api.Match> filtered = new ArrayList<>();
         for (Api.Match m : raw) {
             if (onlyMine && !(Store.isFavourite(c, m.home, m.homeId) || Store.isFavourite(c, m.away, m.awayId))) continue;
+            if (compFilter != null && !compFilter.equals(m.compName)) continue;
+            if (liveOnly && !m.live) continue;
             filtered.add(m);
         }
         items = new ArrayList<>();
         if (filtered.isEmpty()) {
             List<View> one = new ArrayList<>();
-            one.add(Ui.empty(c, onlyMine ? "مفيش ماتشات لفريقك" : "مفيش ماتشات النهاردة",
-                    onlyMine ? "ضيف فرقك من تبويب فريقي" : "جرّب يوم تاني", null, null));
+            boolean filteredOut = compFilter != null || liveOnly;
+            if (filteredOut) {
+                one.add(Ui.empty(c, "مفيش ماتشات في الفلتر ده", "جرّب فلتر أوسع", "امسح الفلتر",
+                        () -> { compFilter = null; liveOnly = false; buildFilters(); applyFilter(); }));
+            } else {
+                one.add(Ui.empty(c, onlyMine ? "مفيش ماتشات لفريقك" : "مفيش ماتشات النهاردة",
+                        onlyMine ? "ضيف فرقك من تبويب فريقي" : "جرّب يوم تاني", null, null));
+            }
             meta.setText(Ui2.dayTab(day));
             list.setAdapter(new ViewOnlyAdapter(one));
             return;
