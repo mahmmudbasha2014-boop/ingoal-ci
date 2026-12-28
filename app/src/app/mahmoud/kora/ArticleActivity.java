@@ -31,6 +31,7 @@ public class ArticleActivity extends Activity {
     private static final int HEADER_TITLE_ID = 0x7f0a1234;
     private String title;
     private String source;
+    private int section = 0;
     private LinearLayout body;
     private ScrollView scroll;
     private WebView web;
@@ -43,6 +44,7 @@ public class ArticleActivity extends Activity {
         url = getIntent().getStringExtra("url");
         title = getIntent().getStringExtra("title");
         source = getIntent().getStringExtra("source");
+        section = getIntent().getIntExtra("section", 0);
         getWindow().setStatusBarColor(0xFF2A1745);
 
         LinearLayout root = Ui.col(this);
@@ -72,6 +74,45 @@ public class ArticleActivity extends Activity {
             startActivity(Intent.createChooser(i, "شارك الخبر"));
         }));
         root.addView(bar);
+
+        if (section != 0) {
+            LinearLayout banner = Ui.col(this);
+            banner.setBackgroundColor(0xFF1B0F2E);
+            banner.setPadding(T.dp(this, 16), T.dp(this, 10), T.dp(this, 16), T.dp(this, 10));
+            banner.addView(Ui.text(this, section == 1 ? "أخبار مصر" : "أخبار العالم", 17f, T.TEXT, T.W_BLACK));
+            View rule = new View(this);
+            rule.setBackgroundColor(T.GOLD);
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(T.dp(this, 44), T.dp(this, 3));
+            rlp.topMargin = T.dp(this, 7);
+            banner.addView(rule, rlp);
+            root.addView(banner);
+        }
+
+        LinearLayout shareBar = Ui.row(this);
+        shareBar.setBackgroundColor(T.CARD);
+        shareBar.setGravity(Gravity.CENTER);
+        shareBar.setPadding(T.dp(this, 12), T.dp(this, 8), T.dp(this, 12), T.dp(this, 8));
+        TextView shareBtn = Ui.text(this, "شارك الخبر", 11.5f, T.INK_DIM, T.W_MED);
+        shareBtn.setPadding(T.dp(this, 18), T.dp(this, 7), T.dp(this, 18), T.dp(this, 7));
+        shareBtn.setBackground(T.pressable(T.round(T.CARD_SOFT, 14, this), 0x1A000000));
+        shareBtn.setOnClickListener(v -> {
+            Intent i = new Intent(Intent.ACTION_SEND);
+            i.setType("text/plain");
+            i.putExtra(Intent.EXTRA_TEXT, (title == null ? "" : title) + "\n" + url);
+            startActivity(Intent.createChooser(i, "شارك الخبر"));
+        });
+        TextView copyBtn = Ui.text(this, "انسخ الرابط", 11.5f, T.INK_DIM, T.W_MED);
+        copyBtn.setPadding(T.dp(this, 18), T.dp(this, 7), T.dp(this, 18), T.dp(this, 7));
+        copyBtn.setBackground(T.pressable(T.round(T.CARD_SOFT, 14, this), 0x1A000000));
+        copyBtn.setOnClickListener(v -> {
+            android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("link", url == null ? "" : url));
+            android.widget.Toast.makeText(this, "الرابط اتنسخ", android.widget.Toast.LENGTH_SHORT).show();
+        });
+        shareBar.addView(shareBtn);
+        shareBar.addView(Ui.hspace(this, 10));
+        shareBar.addView(copyBtn);
+        root.addView(shareBar);
 
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setMax(100);

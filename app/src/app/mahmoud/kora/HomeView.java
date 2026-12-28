@@ -951,6 +951,7 @@ public class HomeView {
         i.putExtra("url", n.link);
         i.putExtra("title", n.title);
         i.putExtra("source", n.source);
+        i.putExtra("section", n.local ? 1 : 2);
         act.startActivity(i);
     }
 }
