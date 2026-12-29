@@ -244,6 +244,12 @@ public final class Api {
             note(MATCH_ERRORS, "365scores", e);
             android.util.Log.w("Kora", "allscores failed: " + e);
         }
+        // A DNS failure means the network is blocking these hosts outright: asking 20 competitions one
+        // by one would only keep the screen on a skeleton. Show the bundled day and stop.
+        if (first instanceof java.net.UnknownHostException && dayOffset == 0) {
+            List<Match> snap = snapshot();
+            if (!snap.isEmpty()) return snap;
+        }
         try {
             List<Match> out = perCompetition(key, force);
             android.util.Log.i("Kora", "per-competition fallback: " + out.size());
