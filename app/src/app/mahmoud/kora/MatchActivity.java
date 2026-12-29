@@ -475,6 +475,59 @@ public class MatchActivity extends Activity {
         if (detail.attendance != null && detail.attendance.length() > 0)
             addInfo(parent, "الحضور", detail.attendance);
         addInfo(parent, "البطولة", detail.m.compName);
+        addTwoTeamTable(parent);
+    }
+
+    /** The two clubs' places in their own league: same numbers as the table screen, only the two rows. */
+    private void addTwoTeamTable(final LinearLayout parent) {
+        final Api.Match m = detail.m;
+        if (m == null || m.compId <= 0) return;
+        Bg.run(() -> {
+            Api.Table t = null;
+            try {
+                t = Api.table(m.compId, false);
+            } catch (Exception e) {
+                android.util.Log.w("Kora", "match table failed: " + e);
+            }
+            if (t == null || t.rows == null || t.rows.isEmpty()) return;
+            Api.Row home = null, away = null;
+            for (Api.Row r : t.rows) {
+                if (r.teamId != 0 && r.teamId == m.homeId) home = r;
+                if (r.teamId != 0 && r.teamId == m.awayId) away = r;
+            }
+            if (home == null) for (Api.Row r : t.rows) if (Api.foldName(r.team).equals(Api.foldName(m.home))) home = r;
+            if (away == null) for (Api.Row r : t.rows) if (Api.foldName(r.team).equals(Api.foldName(m.away))) away = r;
+            if (home == null && away == null) return;
+            final Api.Row h = home, a = away;
+            Bg.ui(() -> {
+                LinearLayout card = Ui.col(this);
+                card.setPadding(T.dp(this, 14), T.dp(this, 12), T.dp(this, 14), T.dp(this, 10));
+                card.setBackground(T.round(T.CARD, 18, this));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                lp.topMargin = T.dp(this, 6);
+                card.setLayoutParams(lp);
+                card.addView(Ui.text(this, "ترتيب الفريقين", 13.5f, T.INK, T.W_BOLD));
+                card.addView(Ui.space(this, 6));
+                if (h != null) card.addView(tableRow(h));
+                if (a != null) card.addView(tableRow(a));
+                parent.addView(card);
+            });
+        });
+    }
+
+    private View tableRow(Api.Row r) {
+        LinearLayout row = Ui.row(this);
+        row.setPadding(0, T.dp(this, 6), 0, T.dp(this, 6));
+        TextView pos = Ui.text(this, String.valueOf(r.pos), 12f, T.INK_DIM, T.W_BOLD);
+        pos.setLayoutParams(new LinearLayout.LayoutParams(T.dp(this, 28), ViewGroup.LayoutParams.WRAP_CONTENT));
+        row.addView(pos);
+        row.addView(Crests.view(this, r.team, r.slug, r.color, 20));
+        row.addView(Ui.hspace(this, 6));
+        row.addView(Ui.text(this, r.team, 12.5f, T.INK, T.W_MED), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(Ui.text(this, r.played + " لعب", 10.5f, T.INK_MUTE, T.W_REG));
+        row.addView(Ui.hspace(this, 10));
+        row.addView(Ui.text(this, r.points + " نقطة", 11.5f, T.GOLD_DEEP, T.W_BOLD));
+        return row;
     }
 
     /** Adds the row only when the source actually gave a value; an empty field is left out, not filled with a stand-in. */
