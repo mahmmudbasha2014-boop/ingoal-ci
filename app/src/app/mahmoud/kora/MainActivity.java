@@ -385,6 +385,10 @@ public class MainActivity extends Activity {
             a.putExtra("url", u.getQueryParameter("url"));
             a.putExtra("title", u.getQueryParameter("title"));
             a.putExtra("source", u.getQueryParameter("source"));
+            try {
+                a.putExtra("section", Integer.parseInt(u.getQueryParameter("section")));
+            } catch (Exception ignored) {
+            }
             startActivity(a);
         }
     }
