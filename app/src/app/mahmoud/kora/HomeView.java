@@ -148,6 +148,7 @@ public class HomeView {
                 newsErr = e;
                 android.util.Log.w("Kora", "home news failed: " + e);
             }
+            if (tomorrow == null) tomorrow = new ArrayList<>();
             final boolean savedFinal = savedFlag;
             final String savedLabFinal = savedLab;
             final List<Api.Match> dayFinal = day;
@@ -412,6 +413,7 @@ public class HomeView {
         Api.Match best = null;
         int bestScore = Integer.MIN_VALUE;
         for (List<Api.Match> list : new List[]{day, tomorrow}) {
+            if (list == null) continue;
             for (Api.Match m : list) {
                 int s = importance(m);
                 if (s > bestScore) {
