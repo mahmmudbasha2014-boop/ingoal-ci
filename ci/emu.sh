@@ -233,10 +233,22 @@ adb shell pm clear $PKG >/dev/null 2>&1
 adb shell am start -n $PKG/.MainActivity --ez bogus true >/dev/null 2>&1
 sleep 26
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
-if grep -q "مش قادر أجيب" /tmp/ui.xml 2>/dev/null && grep -q "DNS" /tmp/ui.xml 2>/dev/null; then
-  echo "OFFLINE STATE OK"
+# Every source blocked: the app must show the bundled day WITH its date, and still name the real
+# reason for the section that has no bundled copy (news). Two greps, because both promises matter.
+if grep -q "بيانات محفوظة" /tmp/ui.xml 2>/dev/null; then
+  echo "OFFLINE SAVED DATA OK"
 else
-  echo "OFFLINE STATE MISSING"; FAILED=$((FAILED+1))
+  echo "OFFLINE SAVED DATA MISSING"; FAILED=$((FAILED+1))
+fi
+adb shell input swipe 360 1200 360 300 300 >/dev/null 2>&1
+sleep 2
+adb shell input swipe 360 1200 360 300 300 >/dev/null 2>&1
+sleep 2
+adb shell uiautomator dump /sdcard/ui2.xml >/dev/null 2>&1; adb pull /sdcard/ui2.xml /tmp/ui2.xml >/dev/null 2>&1
+if grep -q "DNS" /tmp/ui2.xml 2>/dev/null; then
+  echo "OFFLINE REASON OK"
+else
+  echo "OFFLINE REASON MISSING"; FAILED=$((FAILED+1))
 fi
 adb exec-out screencap -p > "$SHOTS/90_offline.png"
 
