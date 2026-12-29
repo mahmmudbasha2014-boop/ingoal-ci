@@ -35,6 +35,8 @@ public class HomeView {
     private final TextView updated;
     private final java.util.Map<Integer, List<Api.Match>> dayCache = new java.util.HashMap<>();
     private int dayOffset = 0;
+    private boolean savedMatches = false;
+    private String savedLabel = "";
     private int fSection = 0, fRange = 0;
 
     private List<Api.Match> today = new ArrayList<>();
@@ -114,8 +116,12 @@ public class HomeView {
         Bg.run(() -> {
             List<Api.Match> day = null, tomorrow = null;
             Exception matchErr = null;
+            boolean savedFlag = false;
+            String savedLab = "";
             try {
                 day = Api.matches(0, force);
+                savedFlag = Api.snapshotUsed;
+                savedLab = Api.snapshotLabel;
                 try {
                     tomorrow = Api.matches(1, force);
                 } catch (Exception ignored) {
@@ -142,6 +148,8 @@ public class HomeView {
                 newsErr = e;
                 android.util.Log.w("Kora", "home news failed: " + e);
             }
+            final boolean savedFinal = savedFlag;
+            final String savedLabFinal = savedLab;
             final List<Api.Match> dayFinal = day;
             final List<Api.Match> tomorrowFinal = tomorrow;
             final List<Api.News> newsFinal = all;
@@ -151,6 +159,8 @@ public class HomeView {
                 loading = false;
                 if (dayFinal != null) {
                     today = dayFinal;
+                    savedMatches = savedFinal;
+                    savedLabel = savedLabFinal;
                     dayCache.put(0, dayFinal);
                     if (tomorrowFinal != null) dayCache.put(1, tomorrowFinal);
                     buildMatchesStrip(dayFinal, dayOffset);
@@ -752,6 +762,11 @@ public class HomeView {
                 card.addView(matchStripRow(c, m));
                 if (shown < 2) Ui.hairline(c, card);
                 shown++;
+            }
+            if (savedMatches) {
+                TextView note = Ui.text(c, "بيانات محفوظة — " + savedLabel + " · المصادر مش راضية ترد دلوقتي", 10.5f, T.INK_MUTE, T.W_REG);
+                note.setPadding(T.dp(c, 14), T.dp(c, 2), T.dp(c, 14), T.dp(c, 2));
+                card.addView(note);
             }
             TextView all = Ui.text(c, "كل المباريات", 12f, T.GOLD_DEEP, T.W_BOLD);
             all.setPadding(T.dp(c, 14), T.dp(c, 9), T.dp(c, 14), T.dp(c, 11));

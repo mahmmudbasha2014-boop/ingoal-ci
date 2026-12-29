@@ -208,7 +208,8 @@ public class MatchesView {
         }
         int live = 0;
         for (Api.Match m : filtered) if (m.live) live++;
-        meta.setText(filtered.size() + " ماتش" + (live > 0 ? " · " + live + " مباشر" : "") + " · " + Ui2.dayTab(day));
+        String saved = Api.snapshotUsed ? "بيانات محفوظة — " + Api.snapshotLabel + " · " : "";
+        meta.setText(saved + filtered.size() + " ماتش" + (live > 0 ? " · " + live + " مباشر" : "") + " · " + Ui2.dayTab(day));
         // 300+ matches on a busy day: paint the first screenful, then append the rest in chunks
         final java.util.List<Object> shown = new ArrayList<>(items.subList(0, Math.min(40, items.size())));
         final MatchAdapter adapter = new MatchAdapter(shown);

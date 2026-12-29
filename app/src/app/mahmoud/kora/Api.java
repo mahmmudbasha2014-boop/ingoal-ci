@@ -227,8 +227,13 @@ public final class Api {
         into.add(source + ": " + shortReason(e));
     }
 
+    /** True when the list on screen came from the bundled file, not from a live source. */
+    public static volatile boolean snapshotUsed = false;
+    public static String snapshotLabel = "";
+
     public static List<Match> matches(int dayOffset, boolean force) throws Exception {
         String key = dayKey(dayOffset);
+        snapshotUsed = false;
         MATCH_ERRORS.clear();
         Exception first = null;
         try {
@@ -255,8 +260,62 @@ public final class Api {
             note(MATCH_ERRORS, "ESPN", e);
             android.util.Log.w("Kora", "espn failed: " + e);
         }
+        if (dayOffset == 0) {
+            List<Match> snap = snapshot();
+            if (!snap.isEmpty()) return snap;
+        }
         if (first != null) throw first;
         return new ArrayList<>();
+    }
+
+    /**
+     * One day of fixtures shipped inside the APK. Every source above can be blocked at once; when that
+     * happens the app shows this file with its date on screen instead of an empty screen.
+     */
+    private static List<Match> snapshot() {
+        try {
+            java.io.InputStream in = Net.ctx().getAssets().open("snapshot.json");
+            java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) bos.write(buf, 0, n);
+            in.close();
+            JSONObject root = new JSONObject(new String(bos.toByteArray(), "UTF-8"));
+            String label = root.optString("label");
+            JSONArray arr = root.optJSONArray("games");
+            List<Match> out = new ArrayList<>();
+            for (int i = 0; arr != null && i < arr.length(); i++) {
+                JSONObject o = arr.optJSONObject(i);
+                if (o == null) continue;
+                Match m = new Match();
+                m.id = o.optLong("id");
+                m.compId = o.optInt("compId");
+                m.compName = o.optString("comp");
+                m.round = o.optString("round");
+                m.kickoff = o.optLong("kickoff");
+                m.hs = o.optInt("hs", -1);
+                m.as = o.optInt("as", -1);
+                m.home = o.optString("home");
+                m.away = o.optString("away");
+                m.homeId = o.optInt("homeId");
+                m.awayId = o.optInt("awayId");
+                m.homeColor = o.optString("homeColor", "#6B3FA0");
+                m.awayColor = o.optString("awayColor", "#6B3FA0");
+                m.statusGroup = o.optInt("statusGroup", 2);
+                m.status = o.optString("status");
+                m.live = m.statusGroup == 3;
+                m.finished = m.statusGroup == 4 || m.statusGroup == 5;
+                out.add(m);
+            }
+            if (!out.isEmpty()) {
+                snapshotLabel = label;
+                snapshotUsed = true;
+                note(MATCH_ERRORS, "بيانات محفوظة", new Exception("كل المصادر فشلت"));
+            }
+            return out;
+        } catch (Exception e) {
+            return new ArrayList<>();
+        }
     }
 
     private static final String GAMES_BY_COMP =

@@ -25,6 +25,10 @@ public final class Net {
     private static final Map<String, Long> MEM_AT = new HashMap<>();
     private static Context ctx;
 
+    public static Context ctx() {
+        return ctx;
+    }
+
     public static void init(Context c) {
         ctx = c.getApplicationContext();
     }
