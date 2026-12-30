@@ -104,6 +104,9 @@ if [ -n "$GID" ]; then
   done
   adb shell input swipe 540 1200 540 700 300; sleep 1
   tap_text "بعد المباراة" && shot 05_match_stats 4 MatchActivity
+  # the earlier meetings card sits under the numbers; first run records it, then it can be asserted
+  adb shell uiautomator dump /sdcard/uih.xml >/dev/null 2>&1; adb pull /sdcard/uih.xml /tmp/uih.xml >/dev/null 2>&1
+  if grep -q "أبرز مواجهات الفريقين" /tmp/uih.xml; then echo "MEETINGS CARD OK"; else echo "MEETINGS CARD NOT ON SCREEN"; fi
   tap_text "نظرة عامة" && shot 06_match_info 3 MatchActivity
   tap_text "أحداث المباراة" && shot 06b_lineups 4 MatchActivity
 fi

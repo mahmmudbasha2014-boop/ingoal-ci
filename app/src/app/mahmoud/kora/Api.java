@@ -1269,6 +1269,13 @@ public final class Api {
     public static final class Extra {
         public String stadium = "", referee = "", coachHome = "", coachAway = "";
         public String formationHome = "", formationAway = "";
+        public List<Meeting> meetings = new ArrayList<>();
+    }
+
+    /** One earlier meeting between the same two clubs, as the listing page carries it. */
+    public static final class Meeting {
+        public String home = "", away = "", comp = "";
+        public int hs = -1, as = -1;
     }
 
     /** The listing page links each match; the link's page carries the coach and, later, the formation. */
@@ -1315,6 +1322,38 @@ public final class Api {
             String page = force ? Net.get(href, desktopHeaders()) : Net.cached(href, 20 * 60_000L);
             if (page == null) page = Net.get(href, desktopHeaders());
             if (page == null) return x;
+            // the same page carries the two clubs' earlier meetings under this heading
+            int at = page.indexOf("أبرز مواجهات الفريقين");
+            if (at > 0) {
+                String rest = page.substring(at, Math.min(page.length(), at + 20000));
+                java.util.regex.Matcher mb = java.util.regex.Pattern
+                        .compile("<div class=\"c-i-hightest[^\"]*\">(.*?)</a>", java.util.regex.Pattern.DOTALL)
+                        .matcher(rest);
+                while (mb.find() && x.meetings.size() < 6) {
+                    String blk = mb.group(1);
+                    java.util.List<String> names = new ArrayList<>();
+                    java.util.regex.Matcher nm = java.util.regex.Pattern
+                            .compile("<strong>([^<]+)</strong>").matcher(blk);
+                    while (nm.find()) names.add(nm.group(1).trim());
+                    java.util.regex.Matcher sc = java.util.regex.Pattern
+                            .compile("<div class=\"m\">\\s*<b>([^<]*)</b>\\s*<h2>([^<]*)</h2>\\s*<b>([^<]*)</b>",
+                                    java.util.regex.Pattern.DOTALL)
+                            .matcher(blk);
+                    if (names.size() < 2 || !sc.find()) continue;
+                    Meeting mt = new Meeting();
+                    mt.home = names.get(0);
+                    mt.away = names.get(names.size() - 1);
+                    mt.comp = sc.group(2).trim();
+                    try {
+                        mt.hs = Integer.parseInt(sc.group(1).trim());
+                        mt.as = Integer.parseInt(sc.group(3).trim());
+                    } catch (Exception bad) {
+                        mt.hs = -1;
+                        mt.as = -1;
+                    }
+                    x.meetings.add(mt);
+                }
+            }
             java.util.regex.Matcher jm = java.util.regex.Pattern
                     .compile("var viewModelData = (\\{.*?\\});", java.util.regex.Pattern.DOTALL).matcher(page);
             if (!jm.find()) return x;
@@ -1325,6 +1364,7 @@ public final class Api {
             x.coachAway = o.optString("AwayTeamCoachName", "");
             x.formationHome = o.optString("HomeTeamFormationName", "");
             x.formationAway = o.optString("AwayTeamFormationName", "");
+
         } catch (Exception e) {
             android.util.Log.w("Kora", "filgoal extra failed: " + e);
         }

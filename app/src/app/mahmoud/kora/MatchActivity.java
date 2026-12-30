@@ -483,6 +483,7 @@ public class MatchActivity extends Activity {
             } else {
                 parent.addView(Ui.empty(this, "الأرقام مش متاحة", "بتظهر بعد ما الماتش يبدأ", null, null));
             }
+            meetingsBlock(parent);
             return;
         }
         for (String[] s : detail.stats) {
@@ -517,6 +518,45 @@ public class MatchActivity extends Activity {
             row.addView(bar);
             parent.addView(row);
         }
+        meetingsBlock(parent);
+    }
+
+    /** The two clubs' earlier meetings, straight from the same page the coaches come from. */
+    private void meetingsBlock(LinearLayout parent) {
+        if (extra == null || extra.meetings == null || extra.meetings.isEmpty()) return;
+        LinearLayout card = Ui.col(this);
+        card.setPadding(T.dp(this, 14), T.dp(this, 12), T.dp(this, 14), T.dp(this, 8));
+        card.setBackground(T.round(T.CARD, 18, this));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = T.dp(this, 8);
+        card.setLayoutParams(lp);
+        card.addView(Ui.text(this, "أبرز مواجهات الفريقين", 13.5f, T.INK, T.W_BOLD));
+        card.addView(Ui.space(this, 4));
+        for (Api.Meeting mt : extra.meetings) {
+            LinearLayout row = Ui.row(this);
+            row.setPadding(0, T.dp(this, 7), 0, T.dp(this, 7));
+            row.addView(Crests.view(this, mt.home, null, null, 20));
+            TextView hn = Ui.text(this, mt.home, 11.5f, T.INK, T.W_MED);
+            hn.setSingleLine(true);
+            hn.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            row.addView(hn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            String score = mt.hs >= 0 && mt.as >= 0 ? mt.hs + " - " + mt.as : "—";
+            TextView sc = Ui.text(this, score, 13f, T.GOLD_DEEP, T.W_BLACK);
+            sc.setPadding(T.dp(this, 8), 0, T.dp(this, 8), 0);
+            row.addView(sc);
+            TextView an = Ui.text(this, mt.away, 11.5f, T.INK, T.W_MED);
+            an.setSingleLine(true);
+            an.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            row.addView(an, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            row.addView(Crests.view(this, mt.away, null, null, 20));
+            card.addView(row);
+            if (mt.comp != null && mt.comp.length() > 0) {
+                TextView cp = Ui.text(this, mt.comp, 9.5f, T.INK_MUTE, T.W_REG);
+                cp.setGravity(Gravity.CENTER);
+                card.addView(cp);
+            }
+        }
+        parent.addView(card);
     }
 
     private static double num(String v) {
