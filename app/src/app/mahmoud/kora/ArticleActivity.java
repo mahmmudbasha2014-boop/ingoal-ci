@@ -381,7 +381,96 @@ public class ArticleActivity extends Activity {
         }
 
         body.addView(card);
+        addTags(a);
+        addRelated();
         scroll.scrollTo(0, 0);
+    }
+
+    /** Tags come from the article itself: its section and any competition its headline names. */
+    private void addTags(Article a) {
+        java.util.LinkedHashSet<String> tags = new java.util.LinkedHashSet<>();
+        if (section == 1) tags.add("أخبار مصر");
+        else if (section == 2) tags.add("أخبار العالم");
+        String text = a.title == null ? "" : a.title;
+        for (Api.Comp c : Api.COMPS) {
+            if (tags.size() >= 3) break;
+            if (c.name != null && c.name.length() > 2 && text.contains(c.name)) tags.add(c.name);
+        }
+        if (tags.isEmpty()) return;
+        LinearLayout wrap = Ui.row(this);
+        wrap.setPadding(T.dp(this, 4), T.dp(this, 14), T.dp(this, 4), 0);
+        for (String t : tags) {
+            TextView chip = Ui.text(this, t, 11f, T.GOLD_DEEP, T.W_MED);
+            chip.setPadding(T.dp(this, 10), T.dp(this, 5), T.dp(this, 10), T.dp(this, 5));
+            chip.setBackground(T.round(0x00FFFFFF, 10, T.GOLD_DEEP, 1, this));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMarginEnd(T.dp(this, 6));
+            chip.setLayoutParams(lp);
+            wrap.addView(chip);
+        }
+        body.addView(wrap);
+    }
+
+    /** Other headlines from the same feeds, so the reader has somewhere to go after the last line. */
+    private void addRelated() {
+        Bg.run(() -> {
+            List<Api.News> pool = new ArrayList<>();
+            try {
+                pool.addAll(Api.localNews(false));
+            } catch (Exception ignored) {
+            }
+            try {
+                pool.addAll(Api.worldNews(false));
+            } catch (Exception ignored) {
+            }
+            final List<Api.News> picks = new ArrayList<>();
+            for (Api.News n : pool) {
+                if (n == null || n.title == null || n.title.length() < 10) continue;
+                if (url != null && url.equals(n.link)) continue;
+                picks.add(n);
+                if (picks.size() == 3) break;
+            }
+            if (picks.isEmpty()) return;
+            Bg.ui(() -> {
+                body.addView(Ui.space(this, 18));
+                LinearLayout head = Ui.row(this);
+                head.setPadding(T.dp(this, 4), 0, T.dp(this, 4), T.dp(this, 8));
+                head.addView(Ui.text(this, "نرشح لكم", 14f, T.INK, T.W_BOLD));
+                body.addView(head);
+                for (final Api.News n : picks) {
+                    LinearLayout row = Ui.row(this);
+                    row.setPadding(T.dp(this, 8), T.dp(this, 8), T.dp(this, 8), T.dp(this, 8));
+                    row.setBackground(T.pressable(T.round(T.CARD, 18, this), 0x1A000000));
+                    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    lp.bottomMargin = T.dp(this, 8);
+                    row.setLayoutParams(lp);
+                    android.widget.FrameLayout thumb = new android.widget.FrameLayout(this);
+                    thumb.setBackground(T.round(T.CARD_SOFT, 12, this));
+                    thumb.setClipToOutline(true);
+                    android.widget.ImageView iv = new android.widget.ImageView(this);
+                    iv.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+                    thumb.addView(iv, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                    row.addView(thumb, new LinearLayout.LayoutParams(T.dp(this, 92), T.dp(this, 66)));
+                    if (n.image != null && n.image.startsWith("http")) Crests.loadInto(iv, n.image, 12);
+                    TextView t = Ui.text(this, n.title, 12.5f, T.INK, T.W_BOLD);
+                    t.setMaxLines(3);
+                    t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                    LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                    tlp.setMarginStart(T.dp(this, 10));
+                    row.addView(t, tlp);
+                    row.setOnClickListener(v -> {
+                        Intent i = new Intent(this, ArticleActivity.class);
+                        i.putExtra("url", n.link);
+                        i.putExtra("title", n.title);
+                        i.putExtra("source", n.source);
+                        i.putExtra("section", n.local ? 1 : 2);
+                        startActivity(i);
+                        finish();
+                    });
+                    body.addView(row);
+                }
+            });
+        });
     }
 
     /** Anything the reader could not pull out of the page falls back to the page itself. */
