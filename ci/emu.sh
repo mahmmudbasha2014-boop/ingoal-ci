@@ -78,6 +78,13 @@ shot 02_home_scrolled 4 MainActivity
 for i in 1 2 3 4 5 6; do adb shell input swipe 540 1400 540 500 240 >/dev/null 2>&1; sleep 1; done
 sleep 4
 adb exec-out screencap -p > "$SHOTS/02b_home_bottom.png"
+# the videos strip sits at the bottom of the home screen; the header is the proof it rendered
+adb shell uiautomator dump /sdcard/uiv.xml >/dev/null 2>&1; adb pull /sdcard/uiv.xml /tmp/uiv.xml >/dev/null 2>&1
+if grep -q "فيديوهات" /tmp/uiv.xml; then
+  echo "VIDEOS STRIP OK"
+else
+  echo "VIDEOS STRIP MISSING"; FAILED=$((FAILED+1))
+fi
 
 adb shell am start -S -n $PKG/.MainActivity --ei tab 1 >/dev/null 2>&1
 adb shell "am start -a android.intent.action.VIEW -d 'ingoal://open?to=menu'" >/dev/null 2>&1

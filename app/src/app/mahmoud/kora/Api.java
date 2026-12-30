@@ -169,6 +169,30 @@ public final class Api {
         int i = body.indexOf(marker);
         if (i < 0) throw new Exception("صفحة القناة مبعتتش بيانات الفيديوهات");
         int from = i + marker.length();
+        while (from < body.length() && Character.isWhitespace(body.charAt(from))) from++;
+        // The mobile page does not ship a bare object: it ships the whole thing as one JS string
+        // whose braces and quotes are \x7b / \x22. A phone user agent gets that page, so read the
+        // string first and turn it back into JSON before looking for the object form.
+        if (from < body.length() && (body.charAt(from) == '\'' || body.charAt(from) == '"')) {
+            char q = body.charAt(from);
+            StringBuilder sb = new StringBuilder();
+            int k = from + 1;
+            while (k < body.length() && body.charAt(k) != q) {
+                char ch = body.charAt(k);
+                if (ch == '\\' && k + 1 < body.length()) {
+                    sb.append(ch).append(body.charAt(k + 1));
+                    k += 2;
+                } else {
+                    sb.append(ch);
+                    k++;
+                }
+            }
+            try {
+                return videosFrom(new JSONObject(jsToJson(sb.toString())));
+            } catch (Exception e) {
+                throw new Exception("بيانات الفيديوهات مش مقروءة");
+            }
+        }
         while (from < body.length() && body.charAt(from) != '{') from++;
         int depth = 0, end = -1;
         boolean inStr = false, esc = false;
@@ -203,10 +227,77 @@ public final class Api {
                 throw new Exception("بيانات الفيديوهات مش مقروءة");
             }
         }
+        return videosFrom(root);
+    }
+
+    private static List<Video> videosFrom(JSONObject root) throws Exception {
         List<Video> out = new ArrayList<>();
         collectVideos(root, out, 0);
         if (out.isEmpty()) throw new Exception("مفيش فيديوهات في الصفحة");
         return out;
+    }
+
+    /** JS string escapes back to JSON text, so the object can be parsed as JSON. */
+    private static String jsToJson(String s) {
+        StringBuilder out = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            if (ch != '\\' || i + 1 >= s.length()) {
+                out.append(ch);
+                continue;
+            }
+            char c = s.charAt(i + 1);
+            if (c == 'x' && i + 3 < s.length()) {
+                try {
+                    out.append((char) Integer.parseInt(s.substring(i + 2, i + 4), 16));
+                    i += 3;
+                    continue;
+                } catch (Exception ignored) {
+                }
+            } else if (c == 'u' && i + 5 < s.length()) {
+                try {
+                    out.append((char) Integer.parseInt(s.substring(i + 2, i + 6), 16));
+                    i += 5;
+                    continue;
+                } catch (Exception ignored) {
+                }
+            } else if (c == '\\') {
+                out.append('\\');
+                i += 1;
+                continue;
+            } else if (c == '"') {
+                out.append("\\\"");
+                i += 1;
+                continue;
+            } else if (c == '/') {
+                out.append('/');
+                i += 1;
+                continue;
+            } else if (c == 'b' || c == 'f' || c == 'n' || c == 'r' || c == 't') {
+                out.append('\\').append(c);
+                i += 1;
+                continue;
+            }
+            out.append(c);
+            i += 1;
+        }
+        return out.toString();
+    }
+
+    private static String videoTitle(JSONObject t) {
+        if (t == null) return "";
+        JSONArray runs = t.optJSONArray("runs");
+        StringBuilder sb = new StringBuilder();
+        for (int k = 0; runs != null && k < runs.length(); k++) {
+            JSONObject r = runs.optJSONObject(k);
+            if (r != null) sb.append(r.optString("text"));
+        }
+        return sb.length() > 0 ? sb.toString() : t.optString("simpleText");
+    }
+
+    private static boolean hasVideo(List<Video> out, String id) {
+        for (int k = 0; k < out.size(); k++) if (out.get(k).id.equals(id)) return true;
+        return false;
     }
 
     private static void collectVideos(Object o, List<Video> out, int depth) {
@@ -221,23 +312,15 @@ public final class Api {
                 JSONObject meta = md == null ? null : md.optJSONObject("lockupMetadataViewModel");
                 JSONObject title = meta == null ? null : meta.optJSONObject("title");
                 if (title != null) v.title = title.optString("content");
-                if (v.id.length() > 3 && v.title.length() > 0) out.add(v);
+                if (v.id.length() > 3 && v.title.length() > 0 && !hasVideo(out, v.id)) out.add(v);
             }
             JSONObject vr = j.optJSONObject("videoRenderer");
+            if (vr == null) vr = j.optJSONObject("compactVideoRenderer");
             if (vr != null) {
                 Video v = new Video();
                 v.id = vr.optString("videoId");
-                JSONObject t = vr.optJSONObject("title");
-                if (t != null) {
-                    JSONArray runs = t.optJSONArray("runs");
-                    StringBuilder sb = new StringBuilder();
-                    for (int k = 0; runs != null && k < runs.length(); k++) {
-                        JSONObject r = runs.optJSONObject(k);
-                        if (r != null) sb.append(r.optString("text"));
-                    }
-                    v.title = sb.length() > 0 ? sb.toString() : t.optString("simpleText");
-                }
-                if (v.id.length() > 3 && v.title.length() > 0) out.add(v);
+                v.title = videoTitle(vr.optJSONObject("title"));
+                if (v.id.length() > 3 && v.title.length() > 0 && !hasVideo(out, v.id)) out.add(v);
             }
             java.util.Iterator<String> keys = j.keys();
             while (keys.hasNext() && out.size() < 12) collectVideos(j.opt(keys.next()), out, depth + 1);
