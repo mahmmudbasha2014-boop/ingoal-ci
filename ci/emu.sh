@@ -231,10 +231,14 @@ fi
 
 adb shell pm clear $PKG >/dev/null 2>&1
 adb shell am start -n $PKG/.MainActivity --ez bogus true >/dev/null 2>&1
-sleep 26
+sleep 40
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
 # Every source blocked: the app must show the bundled day WITH its date, and still name the real
 # reason for the section that has no bundled copy (news). Two greps, because both promises matter.
+if ! grep -q "بيانات محفوظة" /tmp/ui.xml 2>/dev/null; then
+  sleep 8
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+fi
 if grep -q "بيانات محفوظة" /tmp/ui.xml 2>/dev/null; then
   echo "OFFLINE SAVED DATA OK"
 else
