@@ -29,6 +29,18 @@ expect_screen() {
   fi
 }
 shot() { sleep "${2:-3}"; expect_screen "${3:-MainActivity}"; adb exec-out screencap -p > "$SHOTS/$1.png"; echo "shot $1"; }
+# A section can be one slow request away from the screen. Wait for the text instead of judging the
+# first frame: a slow network must not read as a missing feature.
+wait_text() {
+  want="$1"; tries="${2:-6}"; i=0
+  while [ "$i" -lt "$tries" ]; do
+    adb shell uiautomator dump /sdcard/uiwait.xml >/dev/null 2>&1
+    adb pull /sdcard/uiwait.xml /tmp/uiwait.xml >/dev/null 2>&1
+    if grep -q "$want" /tmp/uiwait.xml; then echo 1; return 0; fi
+    i=$((i+1)); sleep 4
+  done
+  echo 0
+}
 
 tap_text() {
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
@@ -75,15 +87,13 @@ shot 01_home 30 MainActivity
 adb shell input swipe 540 1400 540 600 300
 shot 02_home_scrolled 4 MainActivity
 # the 2x2 grid the spec puts under the slider; the user's slider stays above it
-adb shell uiautomator dump /sdcard/uig.xml >/dev/null 2>&1; adb pull /sdcard/uig.xml /tmp/uig.xml >/dev/null 2>&1
-if grep -q "أخبار مصوّرة" /tmp/uig.xml; then echo "NEWS GRID OK"; else echo "NEWS GRID NOT ON SCREEN"; fi
+if [ "$(wait_text "أخبار مصوّرة" 6)" = "1" ]; then echo "NEWS GRID OK"; else echo "NEWS GRID NOT ON SCREEN"; fi
 # the bottom of the home screen: the videos strip lives under the news list
 for i in 1 2 3 4 5 6; do adb shell input swipe 540 1400 540 500 240 >/dev/null 2>&1; sleep 1; done
 sleep 4
 adb exec-out screencap -p > "$SHOTS/02b_home_bottom.png"
 # the videos strip sits at the bottom of the home screen; the header is the proof it rendered
-adb shell uiautomator dump /sdcard/uiv.xml >/dev/null 2>&1; adb pull /sdcard/uiv.xml /tmp/uiv.xml >/dev/null 2>&1
-if grep -q "فيديوهات" /tmp/uiv.xml; then
+if [ "$(wait_text "فيديوهات" 6)" = "1" ]; then
   echo "VIDEOS STRIP OK"
 else
   echo "VIDEOS STRIP MISSING"; FAILED=$((FAILED+1))
@@ -101,15 +111,13 @@ if [ -n "$GID" ]; then
   adb shell "am start -W -a android.intent.action.VIEW -d 'ingoal://open?to=match&id=$GID'" 2>&1 | tail -2
   shot 04_match 9 MatchActivity
   # the three icons the spec puts in the match header: share, favourite, refresh
-  adb shell uiautomator dump /sdcard/uim.xml >/dev/null 2>&1; adb pull /sdcard/uim.xml /tmp/uim.xml >/dev/null 2>&1
   for lbl in "مشاركة" "مفضلة" "تحديث"; do
-    if grep -q "content-desc=\"$lbl\"" /tmp/uim.xml; then echo "MATCH HEADER $lbl OK"; else echo "MATCH HEADER $lbl MISSING"; FAILED=$((FAILED+1)); fi
+    if [ "$(wait_text "content-desc=\"$lbl\"" 3)" = "1" ]; then echo "MATCH HEADER $lbl OK"; else echo "MATCH HEADER $lbl MISSING"; FAILED=$((FAILED+1)); fi
   done
   adb shell input swipe 540 1200 540 700 300; sleep 1
   tap_text "بعد المباراة" && shot 05_match_stats 4 MatchActivity
   # the earlier meetings card sits under the numbers; first run records it, then it can be asserted
-  adb shell uiautomator dump /sdcard/uih.xml >/dev/null 2>&1; adb pull /sdcard/uih.xml /tmp/uih.xml >/dev/null 2>&1
-  if grep -q "أبرز مواجهات الفريقين" /tmp/uih.xml; then echo "MEETINGS CARD OK"; else echo "MEETINGS CARD NOT ON SCREEN"; fi
+  if [ "$(wait_text "أبرز مواجهات الفريقين" 4)" = "1" ]; then echo "MEETINGS CARD OK"; else echo "MEETINGS CARD NOT ON SCREEN"; fi
   tap_text "نظرة عامة" && shot 06_match_info 3 MatchActivity
   tap_text "أحداث المباراة" && shot 06b_lineups 4 MatchActivity
 fi
@@ -124,8 +132,7 @@ tap_text "الدوري الإنجليزي" && shot 08_table_epl 7 MainActivity
 adb shell am start -S -n $PKG/.MainActivity --ei tab 3 >/dev/null 2>&1
 shot 09_transfers 8 MainActivity
 # the mercato news block rides on top of the transfer wire
-adb shell uiautomator dump /sdcard/uimc.xml >/dev/null 2>&1; adb pull /sdcard/uimc.xml /tmp/uimc.xml >/dev/null 2>&1
-if grep -q "أخبار الميركاتو" /tmp/uimc.xml; then echo "MERCATO NEWS OK"; else echo "MERCATO NEWS NOT ON SCREEN"; fi
+if [ "$(wait_text "أخبار الميركاتو" 6)" = "1" ]; then echo "MERCATO NEWS OK"; else echo "MERCATO NEWS NOT ON SCREEN"; fi
 
 adb shell am start -S -n $PKG/.MainActivity --ei tab 4 >/dev/null 2>&1
 shot 10_myteam 6 MainActivity
