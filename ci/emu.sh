@@ -252,13 +252,16 @@ adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.x
 # Every source blocked: the app must show the bundled day WITH its date, and still name the real
 # reason for the section that has no bundled copy (news). Polled, because the slower emulator needs
 # longer than the faster one and a single early dump would fail a working build.
-adb shell input keyevent 4 >/dev/null 2>&1
-sleep 1
 saved=0
 for i in 1 2 3 4 5 6; do
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
   if grep -q "بيانات محفوظة" /tmp/ui.xml 2>/dev/null; then saved=1; break; fi
-  sleep 8
+  # if something took the screen (system dialog, launcher), put the app back instead of reading it
+  if ! grep -q "app.mahmoud.kora" /tmp/ui.xml 2>/dev/null; then
+    adb shell am start -n $PKG/.MainActivity --ez bogus true >/dev/null 2>&1
+    sleep 12
+  fi
+  sleep 6
 done
 if [ "$saved" = "1" ]; then
   echo "OFFLINE SAVED DATA OK"
