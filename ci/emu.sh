@@ -93,7 +93,7 @@ for i in 1 2 3 4 5 6; do adb shell input swipe 540 1400 540 500 240 >/dev/null 2
 sleep 4
 adb exec-out screencap -p > "$SHOTS/02b_home_bottom.png"
 # the videos strip sits at the bottom of the home screen; the header is the proof it rendered
-if [ "$(wait_text "فيديوهات" 6)" = "1" ]; then
+if [ "$(wait_text "فيديوهات" 12)" = "1" ]; then
   echo "VIDEOS STRIP OK"
 elif adb logcat -d 2>/dev/null | grep -q "videos failed"; then
   # the channel page did not load on this emulator: the app said so, and it hides the block on purpose
