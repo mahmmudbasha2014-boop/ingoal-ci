@@ -463,7 +463,32 @@ public class MatchActivity extends Activity {
             line.addView(Ui.flex(this));
             line.addView(Ui.text(this, s[2], 12f, T.INK, T.W_BOLD));
             row.addView(line);
+
+            // two-sided bar: the same two numbers the line above shows, drawn so the gap is visible
+            double hv = num(s[1]), av = num(s[2]);
+            double total = hv + av;
+            LinearLayout bar = Ui.row(this);
+            bar.setPadding(0, T.dp(this, 8), 0, 0);
+            float hShare = total <= 0 ? 0.5f : (float) (hv / total);
+            View left = new View(this);
+            left.setBackground(T.round(T.GOLD, 4, this));
+            View right = new View(this);
+            right.setBackground(T.round(T.GOLD_DEEP, 4, this));
+            right.setAlpha(0.35f);
+            bar.addView(left, new LinearLayout.LayoutParams(0, T.dp(this, 6), hShare));
+            bar.addView(Ui.hspace(this, 3));
+            bar.addView(right, new LinearLayout.LayoutParams(0, T.dp(this, 6), 1f - hShare));
+            row.addView(bar);
             parent.addView(row);
+        }
+    }
+
+    private static double num(String v) {
+        if (v == null) return 0;
+        try {
+            return Double.parseDouble(v.trim().replace("%", "").replace("٪", ""));
+        } catch (Exception e) {
+            return 0;
         }
     }
 
