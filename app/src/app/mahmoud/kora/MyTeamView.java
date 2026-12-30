@@ -78,6 +78,20 @@ public class MyTeamView {
         TextView sub = Ui.text(c, countLine(favs.size(), comps.size()), 11.5f, T.INK_MUTE, T.W_REG);
         sub.setPadding(0, T.dp(c, 4), 0, 0);
         head.addView(sub);
+
+        // the spec's preferences screen carries the search field on it; here it opens the same search
+        LinearLayout search = Ui.row(c);
+        search.setPadding(T.dp(c, 12), T.dp(c, 9), T.dp(c, 12), T.dp(c, 9));
+        search.setBackground(T.pressable(T.round(T.CARD, 20, c), 0x14000000));
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        slp.topMargin = T.dp(c, 10);
+        search.setLayoutParams(slp);
+        search.addView(Ui.icon(c, R.drawable.ic_search, T.INK_MUTE, 16, 0));
+        search.addView(Ui.hspace(c, 8));
+        search.addView(Ui.text(c, "دوّر على فريق أو بطولة", 12f, T.INK_MUTE, T.W_REG),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        search.setOnClickListener(v -> act.startActivity(new android.content.Intent(act, SearchActivity.class)));
+        head.addView(search);
         body.addView(head);
 
         body.addView(Ui.space(c, 6));
