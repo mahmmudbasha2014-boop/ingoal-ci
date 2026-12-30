@@ -123,12 +123,48 @@ public class TableView {
         row.addView(crest, new LinearLayout.LayoutParams(T.dp(c, 26), T.dp(c, 26)));
         row.addView(Ui.hspace(c, 8));
         row.addView(Ui.text(c, comp.name, 16f, T.INK, T.W_BLACK), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView matches = Ui.text(c, "مباريات", 11.5f, T.GOLD_DEEP, T.W_BOLD);
-        matches.setPadding(T.dp(c, 12), T.dp(c, 6), T.dp(c, 12), T.dp(c, 6));
-        matches.setBackground(T.pressable(T.round(T.CARD, 12, c), 0x1A000000));
-        matches.setOnClickListener(v -> act.openMatchesForComp(comp.name));
-        row.addView(matches);
         headHolder.addView(row);
+
+        // two tabs, the same shape the rest of the app uses: the table is here, the fixtures are one tap away
+        LinearLayout tabs = Ui.row(c);
+        tabs.setPadding(T.dp(c, 16), T.dp(c, 2), T.dp(c, 16), T.dp(c, 6));
+        TextView here = Ui.text(c, "الترتيب", 12f, T.BG, T.W_BOLD);
+        here.setPadding(T.dp(c, 16), T.dp(c, 7), T.dp(c, 16), T.dp(c, 7));
+        here.setBackground(T.pressableGradient(T.GOLD, T.GOLD_DEEP, 13, c));
+        tabs.addView(here);
+        tabs.addView(Ui.hspace(c, 8));
+        TextView matches = Ui.text(c, "مباريات", 12f, T.INK_DIM, T.W_MED);
+        matches.setPadding(T.dp(c, 16), T.dp(c, 7), T.dp(c, 16), T.dp(c, 7));
+        matches.setBackground(T.pressable(T.round(T.CARD, 13, c), 0x1A000000));
+        matches.setOnClickListener(v -> act.openMatchesForComp(comp.name));
+        tabs.addView(matches);
+        headHolder.addView(tabs);
+
+        // only the numbers the source really gives: teams and matches played. No invented goals/cards.
+        if (table != null && table.rows != null && !table.rows.isEmpty()) {
+            int played = 0;
+            for (Api.Row r : table.rows) played += r.played;
+            LinearLayout stats = Ui.row(c);
+            stats.setPadding(T.dp(c, 16), 0, T.dp(c, 16), T.dp(c, 4));
+            stats.addView(statCard(c, String.valueOf(table.rows.size()), "فريق"), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            stats.addView(Ui.hspace(c, 8));
+            stats.addView(statCard(c, String.valueOf(played / 2), "مباراة"), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            headHolder.addView(stats);
+        }
+    }
+
+    private View statCard(Context c, String value, String label) {
+        LinearLayout card = Ui.col(c);
+        card.setGravity(Gravity.CENTER);
+        card.setPadding(T.dp(c, 8), T.dp(c, 10), T.dp(c, 8), T.dp(c, 10));
+        card.setBackground(T.round(T.CARD, T.R_MD, c));
+        TextView v = Ui.text(c, value, 20f, T.INK, T.W_BLACK);
+        v.setGravity(Gravity.CENTER);
+        card.addView(v);
+        TextView l = Ui.text(c, label, 11f, T.INK_MUTE, T.W_REG);
+        l.setGravity(Gravity.CENTER);
+        card.addView(l);
+        return card;
     }
 
     private void buildChips() {
@@ -186,6 +222,7 @@ public class TableView {
                     loadedAt = System.currentTimeMillis();
                     loading = false;
                     meta.setText(t.name + " · " + t.rows.size() + " فريق");
+                    buildHead();
                     list.setAdapter(new RowAdapter(t.rows));
                     list.setAlpha(0f);
                     list.animate().alpha(1f).setDuration(200).start();
