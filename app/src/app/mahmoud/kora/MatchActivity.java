@@ -196,7 +196,8 @@ public class MatchActivity extends Activity {
         head.addView(Ui.space(this, 16));
 
         LinearLayout line = Ui.row(this);
-        line.addView(scoreTeam(m.home, m.homeSlug, m.homeColor, true), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        line.addView(scoreTeam(m.home, m.homeSlug, m.homeColor, true,
+                extra != null ? extra.coachHome : ""), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         LinearLayout mid = Ui.col(this);
         mid.setGravity(Gravity.CENTER);
         if (m.hasScore()) {
@@ -213,7 +214,8 @@ public class MatchActivity extends Activity {
         mid.addView(Ui.space(this, 2));
         mid.addView(st);
         line.addView(mid, new LinearLayout.LayoutParams(T.dp(this, 110), ViewGroup.LayoutParams.WRAP_CONTENT));
-        line.addView(scoreTeam(m.away, m.awaySlug, m.awayColor, false), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        line.addView(scoreTeam(m.away, m.awaySlug, m.awayColor, false,
+                extra != null ? extra.coachAway : ""), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         head.addView(line);
 
         head.addView(Ui.space(this, 14));
@@ -279,7 +281,7 @@ public class MatchActivity extends Activity {
         Ui.enterAll(content, 25);
     }
 
-    private View scoreTeam(String name, String slug, String color, boolean home) {
+    private View scoreTeam(String name, String slug, String color, boolean home, String coach) {
         LinearLayout b = Ui.col(this);
         b.setGravity(Gravity.CENTER);
         b.addView(Crests.view(this, name, slug, color, 52));
@@ -288,6 +290,14 @@ public class MatchActivity extends Activity {
         t.setGravity(Gravity.CENTER);
         t.setMaxLines(2);
         b.addView(t);
+        // the spec puts the coach right under the club name, not in a facts row further down
+        if (coach != null && coach.trim().length() > 0) {
+            TextView cch = Ui.text(this, coach.trim(), 10.5f, T.TEXT_DIM, T.W_REG);
+            cch.setGravity(Gravity.CENTER);
+            cch.setMaxLines(1);
+            cch.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            b.addView(cch);
+        }
         b.setOnClickListener(v -> {
             Intent i = new Intent(this, TeamActivity.class);
             i.putExtra("name", name);
@@ -365,8 +375,7 @@ public class MatchActivity extends Activity {
         if (extra == null) return;
         java.util.List<String[]> rows = new java.util.ArrayList<>();
         if (extra.stadium != null && extra.stadium.length() > 0) rows.add(new String[]{"الملعب", extra.stadium});
-        if (extra.coachHome != null && extra.coachHome.length() > 0) rows.add(new String[]{"مدرب " + detail.m.home, extra.coachHome});
-        if (extra.coachAway != null && extra.coachAway.length() > 0) rows.add(new String[]{"مدرب " + detail.m.away, extra.coachAway});
+        // the coaches moved up under the club names, so they are not repeated here
         if (lineups == null && extra.formationHome != null && extra.formationHome.length() > 0) {
             rows.add(new String[]{"خطة " + detail.m.home, extra.formationHome});
         }
@@ -535,7 +544,7 @@ public class MatchActivity extends Activity {
         for (Api.Meeting mt : extra.meetings) {
             LinearLayout row = Ui.row(this);
             row.setPadding(0, T.dp(this, 7), 0, T.dp(this, 7));
-            row.addView(Crests.view(this, mt.home, null, null, 20));
+            row.addView(Crests.view(this, mt.home, slugFor(mt.home), colorFor(mt.home), 20));
             TextView hn = Ui.text(this, mt.home, 11.5f, T.INK, T.W_MED);
             hn.setSingleLine(true);
             hn.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -548,7 +557,7 @@ public class MatchActivity extends Activity {
             an.setSingleLine(true);
             an.setEllipsize(android.text.TextUtils.TruncateAt.END);
             row.addView(an, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            row.addView(Crests.view(this, mt.away, null, null, 20));
+            row.addView(Crests.view(this, mt.away, slugFor(mt.away), colorFor(mt.away), 20));
             card.addView(row);
             if (mt.comp != null && mt.comp.length() > 0) {
                 TextView cp = Ui.text(this, mt.comp, 9.5f, T.INK_MUTE, T.W_REG);
@@ -557,6 +566,23 @@ public class MatchActivity extends Activity {
             }
         }
         parent.addView(card);
+    }
+
+    /** The two clubs on this page have their own crest and colour; anything else falls back to initials. */
+    private String slugFor(String team) {
+        if (detail == null) return null;
+        Api.Match m = detail.m;
+        if (Api.foldName(team).equals(Api.foldName(m.home))) return m.homeSlug;
+        if (Api.foldName(team).equals(Api.foldName(m.away))) return m.awaySlug;
+        return null;
+    }
+
+    private String colorFor(String team) {
+        if (detail == null) return null;
+        Api.Match m = detail.m;
+        if (Api.foldName(team).equals(Api.foldName(m.home))) return m.homeColor;
+        if (Api.foldName(team).equals(Api.foldName(m.away))) return m.awayColor;
+        return null;
     }
 
     private static double num(String v) {
