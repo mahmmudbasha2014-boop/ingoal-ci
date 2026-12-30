@@ -169,8 +169,28 @@ public final class Api {
         int i = body.indexOf(marker);
         if (i < 0) throw new Exception("صفحة القناة مبعتتش بيانات الفيديوهات");
         int start = i + marker.length();
-        int end = body.indexOf(";</script>", start);
-        if (end < 0) end = body.indexOf("</script>", start);
+        // take the object by brace matching: the page also contains "</script>" inside strings,
+        // so searching for the closing tag cuts the JSON in the wrong place
+        int depth = 0, end = -1;
+        boolean inStr = false, esc = false;
+        for (int k = start; k < body.length(); k++) {
+            char ch = body.charAt(k);
+            if (inStr) {
+                if (esc) esc = false;
+                else if (ch == '\\') esc = true;
+                else if (ch == '"') inStr = false;
+            } else {
+                if (ch == '"') inStr = true;
+                else if (ch == '{') depth++;
+                else if (ch == '}') {
+                    depth--;
+                    if (depth == 0) {
+                        end = k + 1;
+                        break;
+                    }
+                }
+            }
+        }
         if (end <= start) throw new Exception("بيانات الفيديوهات مقطوعة");
         JSONObject root = new JSONObject(body.substring(start, end));
         List<Video> out = new ArrayList<>();
