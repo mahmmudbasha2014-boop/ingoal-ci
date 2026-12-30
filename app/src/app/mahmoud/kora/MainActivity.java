@@ -343,6 +343,11 @@ public class MainActivity extends Activity {
     }
 
     /** Opens the tables tab on a specific competition (used by the followed-leagues list). */
+    public void openMatchesForComp(String compName) {
+        select(TAB_MATCHES, true);
+        if (matches != null && compName != null) matches.focusComp(compName);
+    }
+
     public void openTable(int compId) {
         select(TAB_TABLE, true);
         if (table != null) table.setComp(compId);

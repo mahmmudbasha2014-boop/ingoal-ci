@@ -107,6 +107,14 @@ public class MatchesView {
 
     private List<Api.Match> raw = new ArrayList<>();
 
+    /** Opened from the league screen: land on that competition's fixtures. */
+    public void focusComp(String compName) {
+        compFilter = compName;
+        liveOnly = false;
+        buildFilters();
+        refresh(true);
+    }
+
     public void refresh(boolean force) {
         if (loading) return;
         if (!force && System.currentTimeMillis() - loadedAt < 60_000L && !raw.isEmpty()) return;

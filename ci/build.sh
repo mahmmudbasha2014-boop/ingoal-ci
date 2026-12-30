@@ -2,11 +2,13 @@
 # Builds the IN GOAL APK with aapt2 + javac + d8, no Gradle.
 # Signing is optional here: pass KEYSTORE / KS_PASS / KS_ALIAS to produce an installable build.
 set -euo pipefail
+# a javac error must stop the build, not get swallowed by the output filter below
+set -o pipefail
 SDK=${ANDROID_HOME:-/workspace/sdk}
 BT=$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)
 AJAR=$(ls "$SDK"/platforms/*/android.jar | sort -V | tail -1)
-VC=${VERSION_CODE:-51}
-VN=${VERSION_NAME:-2.1.19}
+VC=${VERSION_CODE:-52}
+VN=${VERSION_NAME:-2.1.20}
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 APP=$ROOT/app
 OUT=$ROOT/build

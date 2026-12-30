@@ -24,6 +24,7 @@ public class TableView {
     private final LinearLayout chips;
     private final ListView list;
     private final TextView meta;
+    private final LinearLayout headHolder;
     private int compId = 552;
     private long loadedAt;
     private boolean loading;
@@ -56,6 +57,10 @@ public class TableView {
         root.addView(metaRow);
         syncStar();
 
+        headHolder = Ui.col(c);
+        root.addView(headHolder);
+        buildHead();
+
         header = headerRow(c);
         root.addView(header);
 
@@ -79,6 +84,7 @@ public class TableView {
         if (id == compId) return;
         compId = id;
         buildChips();
+        buildHead();
         syncStar();
         refresh(true);
     }
@@ -102,6 +108,29 @@ public class TableView {
         star.setTextColor(on ? T.GOLD : T.INK_DIM);
     }
 
+    /** League crest and name, plus the one real action: the same competition's fixtures. */
+    private void buildHead() {
+        Context c = act;
+        headHolder.removeAllViews();
+        Api.Comp comp = Api.comp(compId);
+        if (comp == null) return;
+        LinearLayout row = Ui.row(c);
+        row.setPadding(T.dp(c, 16), T.dp(c, 4), T.dp(c, 16), T.dp(c, 4));
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        android.widget.ImageView crest = new android.widget.ImageView(c);
+        String u = Crests.compUrl(compId);
+        if (u != null) Crests.loadInto(crest, u, 0);
+        row.addView(crest, new LinearLayout.LayoutParams(T.dp(c, 26), T.dp(c, 26)));
+        row.addView(Ui.hspace(c, 8));
+        row.addView(Ui.text(c, comp.name, 16f, T.INK, T.W_BLACK), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView matches = Ui.text(c, "مباريات", 11.5f, T.GOLD_DEEP, T.W_BOLD);
+        matches.setPadding(T.dp(c, 12), T.dp(c, 6), T.dp(c, 12), T.dp(c, 6));
+        matches.setBackground(T.pressable(T.round(T.CARD, 12, c), 0x1A000000));
+        matches.setOnClickListener(v -> act.openMatchesForComp(comp.name));
+        row.addView(matches);
+        headHolder.addView(row);
+    }
+
     private void buildChips() {
         Context c = act;
         chips.removeAllViews();
@@ -116,6 +145,7 @@ public class TableView {
                 if (compId == comp.id) return;
                 compId = comp.id;
                 buildChips();
+                buildHead();
                 syncStar();
                 refresh(true);
             });
