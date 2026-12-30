@@ -189,6 +189,7 @@ public class HomeView {
                     buildSlider(newsFinal);
                     buildGrid(newsFinal);
                     buildNews(newsFinal);
+                    fillImages(newsFinal);
                     Store.markSynced(act);
                     act.setLastSync();
                     loadedAt = System.currentTimeMillis();
@@ -629,6 +630,34 @@ public class HomeView {
     }
 
     // ---- news slider --------------------------------------------------------
+    /**
+     * One news source carries the pictures. When it is unreachable the page still has 300+ headlines
+     * and no image at all, so the slider and the grid disappear. This asks each of the first few
+     * articles for its own og:image (cached for a day) and rebuilds the two blocks when it gets some.
+     */
+    private void fillImages(final List<Api.News> items) {
+        Bg.run(() -> {
+            int got = 0;
+            boolean any = false;
+            for (Api.News n : items) {
+                if (got >= 8) break;
+                if (n.image != null && n.image.startsWith("http")) continue;
+                if (n.link == null || !n.link.startsWith("http")) continue;
+                String img = Api.ogImage(n.link);
+                if (img != null && img.startsWith("http")) {
+                    n.image = img;
+                    got++;
+                    any = true;
+                }
+            }
+            if (!any) return;
+            Bg.ui(() -> {
+                buildSlider(items);
+                buildGrid(items);
+            });
+        });
+    }
+
     /** Two by two, under the slider: same list, the items the slider did not use. */
     private void buildGrid(List<Api.News> items) {
         Context c = act;
@@ -641,6 +670,14 @@ public class HomeView {
             if (seen <= 5) continue; // those five are the slider
             picks.add(n);
             if (picks.size() == 4) break;
+        }
+        // a day with no pictures must not remove the grid: the cards fall back to a plain block
+        if (picks.size() < 4) {
+            picks.clear();
+            for (Api.News n : items) {
+                picks.add(n);
+                if (picks.size() == 4) break;
+            }
         }
         if (picks.size() < 4) return;
         gridHolder.addView(Ui.sectionHeader(c, "أخبار مصوّرة", null));
