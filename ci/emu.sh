@@ -70,6 +70,10 @@ adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
 shot 01_home 30 MainActivity
 adb shell input swipe 540 1400 540 600 300
 shot 02_home_scrolled 4 MainActivity
+# the bottom of the home screen: the videos strip lives under the news list
+for i in 1 2 3 4 5 6; do adb shell input swipe 540 1400 540 500 240 >/dev/null 2>&1; sleep 1; done
+sleep 4
+adb exec-out screencap -p > "$SHOTS/02b_home_bottom.png"
 
 adb shell am start -S -n $PKG/.MainActivity --ei tab 1 >/dev/null 2>&1
 adb shell "am start -a android.intent.action.VIEW -d 'ingoal://open?to=menu'" >/dev/null 2>&1

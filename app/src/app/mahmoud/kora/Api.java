@@ -148,6 +148,59 @@ public final class Api {
         public List<Row> rows = new ArrayList<>();
     }
 
+    public static final class Video {
+        public String id = "", title = "";
+
+        public String thumb() {
+            return "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg";
+        }
+    }
+
+    /**
+     * The channel's public videos page. No sign-in and no API key: the page ships its own JSON
+     * (ytInitialData), so the list is read the same way a browser reads it.
+     */
+    private static final String CHANNEL_VIDEOS = "https://www.youtube.com/@KoraBulletin/videos";
+
+    public static List<Video> videos(boolean force) throws Exception {
+        String body = force ? Net.get(CHANNEL_VIDEOS) : Net.cached(CHANNEL_VIDEOS, 30 * 60_000L);
+        if (body == null) body = Net.get(CHANNEL_VIDEOS);
+        String marker = "var ytInitialData = ";
+        int i = body.indexOf(marker);
+        if (i < 0) throw new Exception("صفحة القناة مبعتتش بيانات الفيديوهات");
+        int start = i + marker.length();
+        int end = body.indexOf(";</script>", start);
+        if (end < 0) end = body.indexOf("</script>", start);
+        if (end <= start) throw new Exception("بيانات الفيديوهات مقطوعة");
+        JSONObject root = new JSONObject(body.substring(start, end));
+        List<Video> out = new ArrayList<>();
+        collectVideos(root, out, 0);
+        if (out.isEmpty()) throw new Exception("مفيش فيديوهات في الصفحة");
+        return out;
+    }
+
+    private static void collectVideos(Object o, List<Video> out, int depth) {
+        if (o == null || out.size() >= 12 || depth > 40) return;
+        if (o instanceof JSONObject) {
+            JSONObject j = (JSONObject) o;
+            JSONObject lv = j.optJSONObject("lockupViewModel");
+            if (lv != null) {
+                Video v = new Video();
+                v.id = lv.optString("contentId");
+                JSONObject md = lv.optJSONObject("metadata");
+                JSONObject meta = md == null ? null : md.optJSONObject("lockupMetadataViewModel");
+                JSONObject title = meta == null ? null : meta.optJSONObject("title");
+                if (title != null) v.title = title.optString("content");
+                if (v.id.length() > 3 && v.title.length() > 0) out.add(v);
+            }
+            java.util.Iterator<String> keys = j.keys();
+            while (keys.hasNext() && out.size() < 12) collectVideos(j.opt(keys.next()), out, depth + 1);
+        } else if (o instanceof JSONArray) {
+            JSONArray a = (JSONArray) o;
+            for (int i = 0; i < a.length() && out.size() < 12; i++) collectVideos(a.opt(i), out, depth + 1);
+        }
+    }
+
     public static final class News {
         public String title = "", link = "", image = "", source = "";
         public long time;

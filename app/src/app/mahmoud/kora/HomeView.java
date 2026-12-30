@@ -32,6 +32,7 @@ public class HomeView {
     private final LinearLayout teamsHolder;
     private final LinearLayout newsHolder;
     private final LinearLayout newsListHolder;
+    private final LinearLayout videosHolder;
     private final TextView updated;
     private final java.util.Map<Integer, List<Api.Match>> dayCache = new java.util.HashMap<>();
     private int dayOffset = 0;
@@ -75,6 +76,9 @@ public class HomeView {
 
         newsListHolder = Ui.col(c);
 
+        videosHolder = Ui.col(c);
+        body.addView(videosHolder);
+
         updated = Ui.text(c, "", 11f, T.INK_MUTE, T.W_REG);
         LinearLayout foot = Ui.col(c);
         foot.setGravity(Gravity.CENTER);
@@ -100,6 +104,7 @@ public class HomeView {
         liveHolder.removeAllViews();
         sliderHolder.removeAllViews();
         newsHolder.removeAllViews();
+        videosHolder.removeAllViews();
         LinearLayout list = Ui.col(c);
         list.setPadding(T.dp(c, 16), T.dp(c, 12), T.dp(c, 16), 0);
         for (int i = 0; i < 4; i++) {
@@ -171,6 +176,7 @@ public class HomeView {
                 } else {
                     heroFailure(matchError);
                 }
+                loadVideos();
                 if (newsFinal != null && !newsFinal.isEmpty()) {
                     news = newsFinal;
                     buildSlider(newsFinal);
@@ -557,6 +563,61 @@ public class HomeView {
         line.addView(Crests.view(c, m.away, m.awaySlug, m.awayColor, 26));
         card.addView(line);
         return card;
+    }
+
+    // ---- videos -------------------------------------------------------------
+    private void loadVideos() {
+        Bg.run(() -> {
+            List<Api.Video> vids = null;
+            try {
+                vids = Api.videos(false);
+            } catch (Exception e) {
+                android.util.Log.w("Kora", "videos failed: " + e);
+            }
+            final List<Api.Video> got = vids;
+            Bg.ui(() -> buildVideos(got));
+        });
+    }
+
+    private void buildVideos(List<Api.Video> vids) {
+        Context c = act;
+        videosHolder.removeAllViews();
+        if (vids == null || vids.isEmpty()) return;
+        videosHolder.addView(Ui.sectionHeader(c, "فيديوهات", null));
+        HorizontalScrollView h = Ui.hscroll(c);
+        LinearLayout strip = Ui.row(c);
+        strip.setPadding(T.dp(c, 16), 0, T.dp(c, 16), T.dp(c, 6));
+        for (final Api.Video v : vids) {
+            LinearLayout card = Ui.col(c);
+            card.setBackground(T.pressable(T.round(T.CARD, T.R_MD, c), 0x1A000000));
+            card.setElevation(T.dpf(c, 1.2f));
+            card.setClipToOutline(true);
+            card.setLayoutParams(new LinearLayout.LayoutParams(T.dp(c, 210), ViewGroup.LayoutParams.WRAP_CONTENT));
+            FrameLayout thumb = new FrameLayout(c);
+            thumb.setBackground(T.round(T.CARD_SOFT, 0, c));
+            ImageView iv = new ImageView(c);
+            iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            thumb.addView(iv, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            card.addView(thumb, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, T.dp(c, 112)));
+            Crests.loadInto(iv, v.thumb(), 0);
+            TextView t = Ui.text(c, v.title, 11.5f, T.INK, T.W_BOLD);
+            t.setMaxLines(3);
+            t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            t.setPadding(T.dp(c, 10), T.dp(c, 8), T.dp(c, 10), T.dp(c, 10));
+            card.addView(t);
+            card.setOnClickListener(x -> {
+                try {
+                    act.startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.youtube.com/watch?v=" + v.id)));
+                } catch (Exception ignored) {
+                }
+            });
+            Ui.press(card);
+            strip.addView(card);
+            strip.addView(Ui.hspace(c, 10));
+        }
+        h.addView(strip);
+        videosHolder.addView(h);
+        Ui.enterAll(strip, 30);
     }
 
     // ---- news slider --------------------------------------------------------
