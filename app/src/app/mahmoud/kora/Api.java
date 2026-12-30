@@ -168,12 +168,11 @@ public final class Api {
         String marker = "var ytInitialData = ";
         int i = body.indexOf(marker);
         if (i < 0) throw new Exception("صفحة القناة مبعتتش بيانات الفيديوهات");
-        int start = i + marker.length();
-        // take the object by brace matching: the page also contains "</script>" inside strings,
-        // so searching for the closing tag cuts the JSON in the wrong place
+        int from = i + marker.length();
+        while (from < body.length() && body.charAt(from) != '{') from++;
         int depth = 0, end = -1;
         boolean inStr = false, esc = false;
-        for (int k = start; k < body.length(); k++) {
+        for (int k = from; k < body.length(); k++) {
             char ch = body.charAt(k);
             if (inStr) {
                 if (esc) esc = false;
@@ -191,8 +190,19 @@ public final class Api {
                 }
             }
         }
-        if (end <= start) throw new Exception("بيانات الفيديوهات مقطوعة");
-        JSONObject root = new JSONObject(body.substring(start, end));
+        if (end <= from) throw new Exception("بيانات الفيديوهات مقطوعة");
+        String raw = body.substring(from, end);
+        JSONObject root = null;
+        try {
+            root = new JSONObject(raw);
+        } catch (Exception first) {
+            // the mobile page ships the same object inside an escaped string
+            try {
+                root = new JSONObject(raw.replace("\\\"", "\""));
+            } catch (Exception second) {
+                throw new Exception("بيانات الفيديوهات مش مقروءة");
+            }
+        }
         List<Video> out = new ArrayList<>();
         collectVideos(root, out, 0);
         if (out.isEmpty()) throw new Exception("مفيش فيديوهات في الصفحة");
@@ -213,11 +223,27 @@ public final class Api {
                 if (title != null) v.title = title.optString("content");
                 if (v.id.length() > 3 && v.title.length() > 0) out.add(v);
             }
+            JSONObject vr = j.optJSONObject("videoRenderer");
+            if (vr != null) {
+                Video v = new Video();
+                v.id = vr.optString("videoId");
+                JSONObject t = vr.optJSONObject("title");
+                if (t != null) {
+                    JSONArray runs = t.optJSONArray("runs");
+                    StringBuilder sb = new StringBuilder();
+                    for (int k = 0; runs != null && k < runs.length(); k++) {
+                        JSONObject r = runs.optJSONObject(k);
+                        if (r != null) sb.append(r.optString("text"));
+                    }
+                    v.title = sb.length() > 0 ? sb.toString() : t.optString("simpleText");
+                }
+                if (v.id.length() > 3 && v.title.length() > 0) out.add(v);
+            }
             java.util.Iterator<String> keys = j.keys();
             while (keys.hasNext() && out.size() < 12) collectVideos(j.opt(keys.next()), out, depth + 1);
         } else if (o instanceof JSONArray) {
             JSONArray a = (JSONArray) o;
-            for (int i = 0; i < a.length() && out.size() < 12; i++) collectVideos(a.opt(i), out, depth + 1);
+            for (int k = 0; k < a.length() && out.size() < 12; k++) collectVideos(a.opt(k), out, depth + 1);
         }
     }
 
