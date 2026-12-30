@@ -1134,6 +1134,41 @@ public final class Api {
     }
 
     /** The article's own preview image, read from the page head and cached for a day. */
+    /**
+     * The transfer news that the app's own feeds already carry. No new source: the same headlines,
+     * kept only when the title is about a move.
+     */
+    private static final String[] MERCATO_WORDS = {
+            "انتقال", "انتقالات", "صفقة", "صفقات", "تعاقد", "تعاقدات", "ينتقل", "ميركاتو",
+            "إعارة", "اعارة", "يفاوض", "ضم", "رسمي", "بيع", "عرض"
+    };
+
+    public static List<News> mercatoNews(boolean force) {
+        List<News> all = new ArrayList<>();
+        try {
+            all.addAll(localNews(force));
+        } catch (Exception e) {
+            android.util.Log.w("Kora", "mercato local failed: " + e);
+        }
+        try {
+            all.addAll(worldNews(force));
+        } catch (Exception e) {
+            android.util.Log.w("Kora", "mercato world failed: " + e);
+        }
+        List<News> out = new ArrayList<>();
+        for (News n : all) {
+            if (n.title == null) continue;
+            for (String w : MERCATO_WORDS) {
+                if (n.title.contains(w)) {
+                    out.add(n);
+                    break;
+                }
+            }
+            if (out.size() == 7) break;
+        }
+        return dedupe(out);
+    }
+
     public static String ogImage(String articleUrl) {
         if (articleUrl == null || !articleUrl.startsWith("http")) return null;
         String key = "og:" + articleUrl;

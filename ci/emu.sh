@@ -123,6 +123,9 @@ tap_text "الدوري الإنجليزي" && shot 08_table_epl 7 MainActivity
 
 adb shell am start -S -n $PKG/.MainActivity --ei tab 3 >/dev/null 2>&1
 shot 09_transfers 8 MainActivity
+# the mercato news block rides on top of the transfer wire
+adb shell uiautomator dump /sdcard/uimc.xml >/dev/null 2>&1; adb pull /sdcard/uimc.xml /tmp/uimc.xml >/dev/null 2>&1
+if grep -q "أخبار الميركاتو" /tmp/uimc.xml; then echo "MERCATO NEWS OK"; else echo "MERCATO NEWS NOT ON SCREEN"; fi
 
 adb shell am start -S -n $PKG/.MainActivity --ei tab 4 >/dev/null 2>&1
 shot 10_myteam 6 MainActivity

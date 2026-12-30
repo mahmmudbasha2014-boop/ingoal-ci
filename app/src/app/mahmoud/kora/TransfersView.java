@@ -21,6 +21,7 @@ public class TransfersView {
     private final ListView list;
     private final TextView meta;
     private List<Api.Transfer> data = new ArrayList<>();
+    private final LinearLayout newsHolder;
     private long loadedAt;
     private boolean loading;
 
@@ -35,6 +36,9 @@ public class TransfersView {
         meta.setPadding(T.dp(c, 18), T.dp(c, 4), T.dp(c, 18), T.dp(c, 8));
         root.addView(meta);
 
+        // the mercato news block rides on top of the wire: one lead story, then a 2x2 of the rest
+        newsHolder = Ui.col(c);
+        newsHolder.setPadding(T.dp(c, 18), 0, T.dp(c, 18), T.dp(c, 6));
         list = new ListView(c);
         list.setDivider(null);
         list.setDividerHeight(0);
@@ -50,7 +54,71 @@ public class TransfersView {
             s.addView(Ui.skeleton(c, 64, T.R_MD));
             skel.add(s);
         }
+        list.addHeaderView(newsHolder, null, false);
         list.setAdapter(new ViewAdapter(skel));
+    }
+
+    /** Lead card plus four smaller ones, the shape the reference uses for transfer news. */
+    private void buildMercatoNews(List<Api.News> items) {
+        Context c = act;
+        newsHolder.removeAllViews();
+        if (items == null || items.isEmpty()) return;
+        newsHolder.addView(Ui.sectionHeader(c, "أخبار الميركاتو", null));
+        final Api.News lead = items.get(0);
+        LinearLayout big = Ui.col(c);
+        big.setBackground(T.pressable(T.round(T.CARD, T.R_MD, c), 0x1A000000));
+        big.setClipToOutline(true);
+        android.widget.ImageView iv = new android.widget.ImageView(c);
+        iv.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+        iv.setBackgroundColor(T.CARD_SOFT);
+        big.addView(iv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, T.dp(c, 150)));
+        Crests.loadInto(iv, lead.image, 0);
+        TextView t = Ui.text(c, lead.title, 12.5f, T.INK, T.W_BOLD);
+        t.setMaxLines(3);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        t.setPadding(T.dp(c, 12), T.dp(c, 9), T.dp(c, 12), T.dp(c, 4));
+        big.addView(t);
+        TextView src = Ui.text(c, lead.source == null || lead.source.length() == 0 ? "أخبار" : lead.source, 9.5f, T.INK_MUTE, T.W_REG);
+        src.setPadding(T.dp(c, 12), 0, T.dp(c, 12), T.dp(c, 10));
+        big.addView(src);
+        big.setOnClickListener(v -> open(lead));
+        Ui.press(big);
+        newsHolder.addView(big);
+        newsHolder.addView(Ui.space(c, 10));
+
+        int from = 1;
+        for (int r = 0; r < 2 && from + 1 < items.size(); r++) {
+            LinearLayout row = Ui.row(c);
+            row.setGravity(Gravity.TOP);
+            for (int k = 0; k < 2 && from < items.size(); k++, from++) {
+                final Api.News n = items.get(from);
+                LinearLayout card = Ui.col(c);
+                card.setBackground(T.pressable(T.round(T.CARD, T.R_MD, c), 0x1A000000));
+                card.setClipToOutline(true);
+                android.widget.ImageView sm = new android.widget.ImageView(c);
+                sm.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+                sm.setBackgroundColor(T.CARD_SOFT);
+                card.addView(sm, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, T.dp(c, 76)));
+                Crests.loadInto(sm, n.image, 0);
+                TextView tt = Ui.text(c, n.title, 10.5f, T.INK, T.W_BOLD);
+                tt.setMaxLines(3);
+                tt.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                tt.setPadding(T.dp(c, 8), T.dp(c, 6), T.dp(c, 8), T.dp(c, 8));
+                card.addView(tt);
+                card.setOnClickListener(v -> open(n));
+                Ui.press(card);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                if (k == 0) lp.setMarginEnd(T.dp(c, 10));
+                row.addView(card, lp);
+            }
+            newsHolder.addView(row);
+            newsHolder.addView(Ui.space(c, 10));
+        }
+    }
+
+    private void open(Api.News n) {
+        if (n == null || n.link == null || !n.link.startsWith("http")) return;
+        act.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(n.link)));
     }
 
     public View root() {
@@ -63,12 +131,14 @@ public class TransfersView {
         loading = true;
         Bg.run(() -> {
             try {
+                final List<Api.News> mercato = Api.mercatoNews(force);
                 final List<Api.Transfer> t = Api.transfers(force);
                 Bg.ui(() -> {
                     data = t;
                     loadedAt = System.currentTimeMillis();
                     loading = false;
                     meta.setText(t.size() + " انتقال · محدث " + Ui2.ago(loadedAt));
+                    buildMercatoNews(mercato);
                     list.setAdapter(new TransferAdapter(t));
                     list.setAlpha(0f);
                     list.animate().alpha(1f).setDuration(200).start();
