@@ -97,6 +97,11 @@ GID=4741947
 if [ -n "$GID" ]; then
   adb shell "am start -W -a android.intent.action.VIEW -d 'ingoal://open?to=match&id=$GID'" 2>&1 | tail -2
   shot 04_match 9 MatchActivity
+  # the three icons the spec puts in the match header: share, favourite, refresh
+  adb shell uiautomator dump /sdcard/uim.xml >/dev/null 2>&1; adb pull /sdcard/uim.xml /tmp/uim.xml >/dev/null 2>&1
+  for lbl in "مشاركة" "مفضلة" "تحديث"; do
+    if grep -q "content-desc=\"$lbl\"" /tmp/uim.xml; then echo "MATCH HEADER $lbl OK"; else echo "MATCH HEADER $lbl MISSING"; FAILED=$((FAILED+1)); fi
+  done
   adb shell input swipe 540 1200 540 700 300; sleep 1
   tap_text "الأرقام" && shot 05_match_stats 4 MatchActivity
   tap_text "المعلومات" && shot 06_match_info 3 MatchActivity

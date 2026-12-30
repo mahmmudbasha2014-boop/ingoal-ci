@@ -92,6 +92,45 @@ public final class Store {
         return favName(entry).equals(name);
     }
 
+    // ---- saved matches: the star on a match page keeps the match itself, not a team ----------
+    private static final String MATCHES = "saved_matches";
+
+    public static Set<String> savedMatches(Context c) {
+        Set<String> out = new LinkedHashSet<>();
+        String raw = p(c).getString(MATCHES, "");
+        if (raw == null || raw.length() == 0) return out;
+        for (String s : raw.split("\n")) if (s.trim().length() > 0) out.add(s.trim());
+        return out;
+    }
+
+    private static void setSavedMatches(Context c, Set<String> m) {
+        StringBuilder sb = new StringBuilder();
+        for (String s : m) {
+            if (sb.length() > 0) sb.append('\n');
+            sb.append(s);
+        }
+        p(c).edit().putString(MATCHES, sb.toString()).apply();
+    }
+
+    public static boolean isSavedMatch(Context c, long id) {
+        for (String s : savedMatches(c)) if (s.startsWith(id + "|")) return true;
+        return false;
+    }
+
+    public static void addSavedMatch(Context c, long id, String home, String away, long kickoff) {
+        if (id <= 0) return;
+        Set<String> m = savedMatches(c);
+        for (String s : m) if (s.startsWith(id + "|")) return;
+        m.add(id + "|" + home + "|" + away + "|" + kickoff);
+        setSavedMatches(c, m);
+    }
+
+    public static void removeSavedMatch(Context c, long id) {
+        Set<String> out = new LinkedHashSet<>();
+        for (String s : savedMatches(c)) if (!s.startsWith(id + "|")) out.add(s);
+        setSavedMatches(c, out);
+    }
+
     public static int favId(String entry) {
         String[] p = entry.split("\\|");
         try {

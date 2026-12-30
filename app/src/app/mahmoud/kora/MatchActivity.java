@@ -13,6 +13,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.util.List;
 
@@ -21,6 +22,7 @@ public class MatchActivity extends Activity {
 
     private long gameId;
     private Api.Detail detail;
+    private FrameLayout savedBtn;
     private LinearLayout body;
     private ScrollView scroll;
     private TextView title;
@@ -65,8 +67,43 @@ public class MatchActivity extends Activity {
         title.setGravity(Gravity.CENTER);
         bar.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         FrameLayout share = Ui.iconButton(this, R.drawable.ic_share, 38, this::shareMatch);
+        share.setContentDescription("مشاركة");
         bar.addView(share);
+        savedBtn = Ui.iconButton(this, R.drawable.ic_star, 38, this::toggleSaved);
+        savedBtn.setContentDescription("مفضلة");
+        bar.addView(savedBtn);
+        FrameLayout refresh = Ui.iconButton(this, R.drawable.ic_refresh, 38, this::refreshNow);
+        refresh.setContentDescription("تحديث");
+        bar.addView(refresh);
+        updateSavedIcon();
         return bar;
+    }
+
+    /** The star keeps this match; the refresh reloads it; share is the same bar the article has. */
+    private void toggleSaved() {
+        if (gameId <= 0) return;
+        if (Store.isSavedMatch(this, gameId)) {
+            Store.removeSavedMatch(this, gameId);
+            Toast.makeText(this, "اتشال من المفضلة", Toast.LENGTH_SHORT).show();
+        } else {
+            String home = detail != null ? detail.m.home : "";
+            String away = detail != null ? detail.m.away : "";
+            long kick = detail != null ? detail.m.kickoff : 0;
+            Store.addSavedMatch(this, gameId, home, away, kick);
+            Toast.makeText(this, "اتحفظ في المفضلة", Toast.LENGTH_SHORT).show();
+        }
+        updateSavedIcon();
+    }
+
+    private void updateSavedIcon() {
+        if (savedBtn == null) return;
+        savedBtn.setAlpha(Store.isSavedMatch(this, gameId) ? 1f : 0.5f);
+    }
+
+    private void refreshNow() {
+        showSkeleton();
+        load();
+        Toast.makeText(this, "بيتم التحديث", Toast.LENGTH_SHORT).show();
     }
 
     private void shareMatch() {
