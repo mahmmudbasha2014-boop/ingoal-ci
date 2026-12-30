@@ -692,11 +692,9 @@ public class HomeView {
                 card.setBackground(T.pressable(T.round(T.CARD, T.R_MD, c), 0x1A000000));
                 card.setElevation(T.dpf(c, 1.2f));
                 card.setClipToOutline(true);
-                ImageView iv = new ImageView(c);
-                iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                iv.setBackgroundColor(T.CARD_SOFT);
-                card.addView(iv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, T.dp(c, 84)));
-                Crests.loadInto(iv, n.image, 0);
+                FrameLayout photo = Ui.photo(c, 84);
+                card.addView(photo, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, T.dp(c, 84)));
+                Ui.fillPhoto(photo, n.image);
                 TextView t = Ui.text(c, n.title, 11f, T.INK, T.W_BOLD);
                 t.setMaxLines(3);
                 t.setEllipsize(android.text.TextUtils.TruncateAt.END);

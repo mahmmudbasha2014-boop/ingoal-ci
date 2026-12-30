@@ -68,11 +68,9 @@ public class TransfersView {
         LinearLayout big = Ui.col(c);
         big.setBackground(T.pressable(T.round(T.CARD, T.R_MD, c), 0x1A000000));
         big.setClipToOutline(true);
-        android.widget.ImageView iv = new android.widget.ImageView(c);
-        iv.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
-        iv.setBackgroundColor(T.CARD_SOFT);
-        big.addView(iv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, T.dp(c, 150)));
-        Crests.loadInto(iv, lead.image, 0);
+        android.widget.FrameLayout photo = Ui.photo(c, 150);
+        big.addView(photo, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, T.dp(c, 150)));
+        Ui.fillPhoto(photo, lead.image);
         TextView t = Ui.text(c, lead.title, 12.5f, T.INK, T.W_BOLD);
         t.setMaxLines(3);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -95,11 +93,9 @@ public class TransfersView {
                 LinearLayout card = Ui.col(c);
                 card.setBackground(T.pressable(T.round(T.CARD, T.R_MD, c), 0x1A000000));
                 card.setClipToOutline(true);
-                android.widget.ImageView sm = new android.widget.ImageView(c);
-                sm.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
-                sm.setBackgroundColor(T.CARD_SOFT);
+                android.widget.FrameLayout sm = Ui.photo(c, 76);
                 card.addView(sm, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, T.dp(c, 76)));
-                Crests.loadInto(sm, n.image, 0);
+                Ui.fillPhoto(sm, n.image);
                 TextView tt = Ui.text(c, n.title, 10.5f, T.INK, T.W_BOLD);
                 tt.setMaxLines(3);
                 tt.setEllipsize(android.text.TextUtils.TruncateAt.END);

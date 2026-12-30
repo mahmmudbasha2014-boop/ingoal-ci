@@ -7,6 +7,7 @@ import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Shader;
+import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -104,6 +105,41 @@ public final class Ui {
         v.setPadding(T.dp(c, paddingDp), T.dp(c, paddingDp), T.dp(c, paddingDp), T.dp(c, paddingDp));
         v.setLayoutParams(new LinearLayout.LayoutParams(T.dp(c, sizeDp), T.dp(c, sizeDp)));
         return v;
+    }
+
+    /**
+     * A picture slot that never looks broken: when there is no photo, or the photo fails, the block is
+     * the app's own purple-to-gold gradient with the IN GOAL mark, not an empty grey rectangle.
+     */
+    public static FrameLayout photo(Context c, int heightDp) {
+        FrameLayout box = new FrameLayout(c);
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xFF3A2158, 0xFF231334});
+        box.setBackground(g);
+        TextView mark = text(c, "IN GOAL", 13f, T.withAlpha(T.GOLD, 0.5f), T.W_BLACK);
+        mark.setGravity(Gravity.CENTER);
+        FrameLayout.LayoutParams mp = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT);
+        mp.gravity = Gravity.CENTER;
+        box.addView(mark, mp);
+        ImageView iv = new ImageView(c);
+        iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        box.addView(iv, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT));
+        box.setTag(iv);
+        return box;
+    }
+
+    /** Puts a URL in a box made by photo(); an empty URL leaves the branded block showing. */
+    public static void fillPhoto(FrameLayout box, String url) {
+        Object t = box.getTag();
+        if (!(t instanceof ImageView)) return;
+        ImageView iv = (ImageView) t;
+        if (url == null || !url.startsWith("http")) {
+            iv.setImageDrawable(null);
+            return;
+        }
+        Crests.loadInto(iv, url, 0);
     }
 
     public static FrameLayout iconButton(Context c, int res, int sizeDp, Runnable onClick) {
