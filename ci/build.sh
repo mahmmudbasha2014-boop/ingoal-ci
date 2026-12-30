@@ -7,8 +7,8 @@ set -o pipefail
 SDK=${ANDROID_HOME:-/workspace/sdk}
 BT=$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)
 AJAR=$(ls "$SDK"/platforms/*/android.jar | sort -V | tail -1)
-VC=${VERSION_CODE:-62}
-VN=${VERSION_NAME:-2.1.29}
+VC=${VERSION_CODE:-63}
+VN=${VERSION_NAME:-2.1.30}
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 APP=$ROOT/app
 OUT=$ROOT/build

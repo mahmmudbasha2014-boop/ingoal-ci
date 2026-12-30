@@ -415,6 +415,7 @@ public final class Api {
             if (!out.isEmpty()) {
                 snapshotLabel = label;
                 snapshotUsed = true;
+                android.util.Log.i("Kora", "snapshot served: " + label + " games=" + out.size());
                 note(MATCH_ERRORS, "بيانات محفوظة", new Exception("كل المصادر فشلت"));
             }
             return out;

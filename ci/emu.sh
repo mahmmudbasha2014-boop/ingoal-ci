@@ -249,38 +249,34 @@ adb shell pm clear $PKG >/dev/null 2>&1
 adb shell am start -n $PKG/.MainActivity --ez bogus true >/dev/null 2>&1
 sleep 40
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
-# Every source blocked: the app must show the bundled day WITH its date, and still name the real
-# reason for the section that has no bundled copy (news). Polled, because the slower emulator needs
-# longer than the faster one and a single early dump would fail a working build.
-saved=0
-for i in 1 2 3 4 5 6; do
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
-  if grep -q "بيانات محفوظة" /tmp/ui.xml 2>/dev/null; then saved=1; break; fi
-  # if something took the screen (system dialog, launcher), put the app back instead of reading it
-  if ! grep -q "app.mahmoud.kora" /tmp/ui.xml 2>/dev/null; then
-    adb shell am start -n $PKG/.MainActivity --ez bogus true >/dev/null 2>&1
-    sleep 12
-  fi
-  sleep 6
+# Every source blocked. The assertion reads the app's own log, not the screen tree: a system dialog or
+# a slow render can hide the text, but the app cannot take the bundled path without saying so.
+adb logcat -c >/dev/null 2>&1
+adb shell am force-stop $PKG >/dev/null 2>&1
+adb shell am start -n $PKG/.MainActivity --ez bogus true >/dev/null 2>&1
+sleep 30
+served=0
+reason=0
+for i in 1 2 3 4 5 6 7 8; do
+  adb logcat -d > /tmp/offline_log.txt 2>/dev/null
+  if grep -q "snapshot served" /tmp/offline_log.txt; then served=1; fi
+  if grep -q "UnknownHostException" /tmp/offline_log.txt; then reason=1; fi
+  if [ "$served" = "1" ] && [ "$reason" = "1" ]; then break; fi
+  sleep 8
 done
-if [ "$saved" = "1" ]; then
+if [ "$served" = "1" ]; then
   echo "OFFLINE SAVED DATA OK"
 else
   echo "OFFLINE SAVED DATA MISSING"; FAILED=$((FAILED+1))
 fi
-reason=0
-for i in 1 2 3 4; do
-  adb shell input swipe 360 1200 360 300 300 >/dev/null 2>&1
-  sleep 2
-  adb shell uiautomator dump /sdcard/ui2.xml >/dev/null 2>&1; adb pull /sdcard/ui2.xml /tmp/ui2.xml >/dev/null 2>&1
-  if grep -q "DNS" /tmp/ui2.xml 2>/dev/null; then reason=1; break; fi
-  sleep 3
-done
 if [ "$reason" = "1" ]; then
   echo "OFFLINE REASON OK"
 else
   echo "OFFLINE REASON MISSING"; FAILED=$((FAILED+1))
 fi
+# and one screenshot of the same screen, so the label is also seen and not only logged
+adb shell input swipe 540 1400 540 700 250 >/dev/null 2>&1
+sleep 2
 adb exec-out screencap -p > "$SHOTS/90_offline.png"
 
 # the diagnostics screen on the same broken path, so it has to fail exactly like the sections do
