@@ -3,6 +3,10 @@
 # screenshots each one, and fails on a crash.
 set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
+# a slow emulator can pop "Launcher isn't responding" over the app; hide those dialogs
+adb shell settings put secure hide_error_dialogs 1 >/dev/null 2>&1
+adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1
+
 PKG=app.mahmoud.kora
 SHOTS=$ROOT/shots
 mkdir -p "$SHOTS"
@@ -248,6 +252,8 @@ adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.x
 # Every source blocked: the app must show the bundled day WITH its date, and still name the real
 # reason for the section that has no bundled copy (news). Polled, because the slower emulator needs
 # longer than the faster one and a single early dump would fail a working build.
+adb shell input keyevent 4 >/dev/null 2>&1
+sleep 1
 saved=0
 for i in 1 2 3 4 5 6; do
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
