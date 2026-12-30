@@ -932,6 +932,7 @@ public final class Api {
 
     // ---- news ---------------------------------------------------------------
     private static final String YOUM7 = "https://www.youm7.com/rss/SectionRss?SectionID=298";
+    private static final String CNN_SPORT = "https://arabic.cnn.com/api/v1/rss/sport/rss.xml";
     private static final String GNEWS = "https://news.google.com/rss/search?q=";
 
     private static final String[] LOCAL_Q = {
@@ -957,6 +958,22 @@ public final class Api {
             android.util.Log.i("Kora", "youm7 bytes=" + (youm7 == null ? -1 : youm7.length()) + " items=" + fromYoum7.size());
         } catch (Exception e) {
             note(NEWS_ERRORS, "اليوم السابع", e);
+        }
+        // A second source that actually carries pictures, so the page is not one domain away from
+        // losing every image. CNN عربية publishes a sport feed with media:content on each item.
+        try {
+            String cnn = force ? Net.get(CNN_SPORT, desk) : Net.cached(CNN_SPORT, 4 * 60_000L);
+            if (cnn == null) cnn = Net.get(CNN_SPORT, desk);
+            List<News> part = parseRss(cnn, true);
+            int withImg = 0;
+            for (News n : part) {
+                if (n.source == null || n.source.length() == 0 || n.source.equals("أخبار")) n.source = "CNN عربية";
+                if (n.image != null && n.image.length() > 0) withImg++;
+            }
+            out.addAll(part);
+            android.util.Log.i("Kora", "cnn items=" + part.size() + " withImage=" + withImg);
+        } catch (Exception e) {
+            note(NEWS_ERRORS, "CNN عربية", e);
         }
         out.addAll(fromYoum7);
         for (String q : LOCAL_Q) {
