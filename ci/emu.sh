@@ -74,6 +74,9 @@ adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
 shot 01_home 30 MainActivity
 adb shell input swipe 540 1400 540 600 300
 shot 02_home_scrolled 4 MainActivity
+# the 2x2 grid the spec puts under the slider; the user's slider stays above it
+adb shell uiautomator dump /sdcard/uig.xml >/dev/null 2>&1; adb pull /sdcard/uig.xml /tmp/uig.xml >/dev/null 2>&1
+if grep -q "أخبار مصوّرة" /tmp/uig.xml; then echo "NEWS GRID OK"; else echo "NEWS GRID NOT ON SCREEN"; fi
 # the bottom of the home screen: the videos strip lives under the news list
 for i in 1 2 3 4 5 6; do adb shell input swipe 540 1400 540 500 240 >/dev/null 2>&1; sleep 1; done
 sleep 4

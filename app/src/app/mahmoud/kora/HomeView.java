@@ -29,6 +29,7 @@ public class HomeView {
     private final FrameLayout heroHolder;
     private final LinearLayout liveHolder;
     private final LinearLayout sliderHolder;
+    private final LinearLayout gridHolder;
     private final LinearLayout teamsHolder;
     private final LinearLayout newsHolder;
     private final LinearLayout newsListHolder;
@@ -68,6 +69,11 @@ public class HomeView {
         sliderHolder = Ui.col(c);
         body.addView(sliderHolder);
 
+        // the spec's 2x2 news grid sits under the slider: the user's slider request and the reference
+        // are not in conflict once the grid is the block below it instead of a replacement
+        gridHolder = Ui.col(c);
+        body.addView(gridHolder);
+
         teamsHolder = Ui.col(c);
         body.addView(teamsHolder);
 
@@ -103,6 +109,7 @@ public class HomeView {
 
         liveHolder.removeAllViews();
         sliderHolder.removeAllViews();
+        gridHolder.removeAllViews();
         newsHolder.removeAllViews();
         videosHolder.removeAllViews();
         LinearLayout list = Ui.col(c);
@@ -180,6 +187,7 @@ public class HomeView {
                 if (newsFinal != null && !newsFinal.isEmpty()) {
                     news = newsFinal;
                     buildSlider(newsFinal);
+                    buildGrid(newsFinal);
                     buildNews(newsFinal);
                     Store.markSynced(act);
                     act.setLastSync();
@@ -621,6 +629,55 @@ public class HomeView {
     }
 
     // ---- news slider --------------------------------------------------------
+    /** Two by two, under the slider: same list, the items the slider did not use. */
+    private void buildGrid(List<Api.News> items) {
+        Context c = act;
+        gridHolder.removeAllViews();
+        java.util.List<Api.News> picks = new ArrayList<>();
+        int seen = 0;
+        for (Api.News n : items) {
+            if (n.image == null || !n.image.startsWith("http")) continue;
+            seen++;
+            if (seen <= 5) continue; // those five are the slider
+            picks.add(n);
+            if (picks.size() == 4) break;
+        }
+        if (picks.size() < 4) return;
+        gridHolder.addView(Ui.sectionHeader(c, "أخبار مصوّرة", null));
+        LinearLayout wrap = Ui.col(c);
+        wrap.setPadding(T.dp(c, 16), 0, T.dp(c, 16), T.dp(c, 4));
+        for (int r = 0; r < 2; r++) {
+            LinearLayout row = Ui.row(c);
+            row.setGravity(Gravity.TOP);
+            for (int k = 0; k < 2; k++) {
+                final Api.News n = picks.get(r * 2 + k);
+                LinearLayout card = Ui.col(c);
+                card.setBackground(T.pressable(T.round(T.CARD, T.R_MD, c), 0x1A000000));
+                card.setElevation(T.dpf(c, 1.2f));
+                card.setClipToOutline(true);
+                ImageView iv = new ImageView(c);
+                iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                iv.setBackgroundColor(T.CARD_SOFT);
+                card.addView(iv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, T.dp(c, 84)));
+                Crests.loadInto(iv, n.image, 0);
+                TextView t = Ui.text(c, n.title, 11f, T.INK, T.W_BOLD);
+                t.setMaxLines(3);
+                t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                t.setPadding(T.dp(c, 9), T.dp(c, 7), T.dp(c, 9), T.dp(c, 9));
+                card.addView(t);
+                card.setOnClickListener(x -> act.startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(n.link))));
+                Ui.press(card);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                if (k == 0) lp.setMarginEnd(T.dp(c, 10));
+                row.addView(card, lp);
+            }
+            wrap.addView(row);
+            wrap.addView(Ui.space(c, 10));
+        }
+        gridHolder.addView(wrap);
+        Ui.enterAll(wrap, 40);
+    }
+
     private void buildSlider(List<Api.News> items) {
         Context c = act;
         sliderHolder.removeAllViews();
