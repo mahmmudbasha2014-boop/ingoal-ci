@@ -242,22 +242,28 @@ adb shell am start -n $PKG/.MainActivity --ez bogus true >/dev/null 2>&1
 sleep 40
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
 # Every source blocked: the app must show the bundled day WITH its date, and still name the real
-# reason for the section that has no bundled copy (news). Two greps, because both promises matter.
-if ! grep -q "بيانات محفوظة" /tmp/ui.xml 2>/dev/null; then
-  sleep 8
+# reason for the section that has no bundled copy (news). Polled, because the slower emulator needs
+# longer than the faster one and a single early dump would fail a working build.
+saved=0
+for i in 1 2 3 4 5 6; do
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
-fi
-if grep -q "بيانات محفوظة" /tmp/ui.xml 2>/dev/null; then
+  if grep -q "بيانات محفوظة" /tmp/ui.xml 2>/dev/null; then saved=1; break; fi
+  sleep 8
+done
+if [ "$saved" = "1" ]; then
   echo "OFFLINE SAVED DATA OK"
 else
   echo "OFFLINE SAVED DATA MISSING"; FAILED=$((FAILED+1))
 fi
-adb shell input swipe 360 1200 360 300 300 >/dev/null 2>&1
-sleep 2
-adb shell input swipe 360 1200 360 300 300 >/dev/null 2>&1
-sleep 2
-adb shell uiautomator dump /sdcard/ui2.xml >/dev/null 2>&1; adb pull /sdcard/ui2.xml /tmp/ui2.xml >/dev/null 2>&1
-if grep -q "DNS" /tmp/ui2.xml 2>/dev/null; then
+reason=0
+for i in 1 2 3 4; do
+  adb shell input swipe 360 1200 360 300 300 >/dev/null 2>&1
+  sleep 2
+  adb shell uiautomator dump /sdcard/ui2.xml >/dev/null 2>&1; adb pull /sdcard/ui2.xml /tmp/ui2.xml >/dev/null 2>&1
+  if grep -q "DNS" /tmp/ui2.xml 2>/dev/null; then reason=1; break; fi
+  sleep 3
+done
+if [ "$reason" = "1" ]; then
   echo "OFFLINE REASON OK"
 else
   echo "OFFLINE REASON MISSING"; FAILED=$((FAILED+1))
