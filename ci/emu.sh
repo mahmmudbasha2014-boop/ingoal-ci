@@ -103,9 +103,9 @@ if [ -n "$GID" ]; then
     if grep -q "content-desc=\"$lbl\"" /tmp/uim.xml; then echo "MATCH HEADER $lbl OK"; else echo "MATCH HEADER $lbl MISSING"; FAILED=$((FAILED+1)); fi
   done
   adb shell input swipe 540 1200 540 700 300; sleep 1
-  tap_text "الأرقام" && shot 05_match_stats 4 MatchActivity
-  tap_text "المعلومات" && shot 06_match_info 3 MatchActivity
-  tap_text "التشكيل" && shot 06b_lineups 4 MatchActivity
+  tap_text "بعد المباراة" && shot 05_match_stats 4 MatchActivity
+  tap_text "نظرة عامة" && shot 06_match_info 3 MatchActivity
+  tap_text "أحداث المباراة" && shot 06b_lineups 4 MatchActivity
 fi
 
 adb shell am start -S -n $PKG/.MainActivity --ei tab 2 >/dev/null 2>&1

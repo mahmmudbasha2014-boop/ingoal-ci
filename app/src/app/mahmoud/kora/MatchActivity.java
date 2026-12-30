@@ -28,7 +28,8 @@ public class MatchActivity extends Activity {
     private TextView title;
     private int tabIndex = 0;
     private LinearLayout tabRow;
-    private final String[] TABS = {"الأحداث", "التشكيل", "الأرقام", "المعلومات"};
+    // the three tabs the spec puts on a match page: overview, the match's events, and what came after
+    private final String[] TABS = {"نظرة عامة", "أحداث المباراة", "بعد المباراة"};
     private Api.Lineups lineups;
     private Api.Extra extra;
 
@@ -244,7 +245,6 @@ public class MatchActivity extends Activity {
         tabRow.setPadding(T.dp(this, 16), T.dp(this, 6), T.dp(this, 16), T.dp(this, 10));
         for (int i = 0; i < TABS.length; i++) {
             final int idx = i;
-            if (i == 1 && lineups == null) continue;
             boolean on = tabIndex == i;
             TextView t = Ui.text(this, TABS[i], 12.5f, on ? T.BG : T.INK_DIM, on ? T.W_BOLD : T.W_MED);
             t.setGravity(Gravity.CENTER);
@@ -265,16 +265,15 @@ public class MatchActivity extends Activity {
         content.setPadding(T.dp(this, 16), 0, T.dp(this, 16), T.dp(this, 24));
         switch (tabIndex) {
             case 0:
-                eventsTab(content);
+                infoTab(content);
                 break;
             case 1:
+                eventsTab(content);
+                content.addView(Ui.space(this, 10));
                 lineupsTab(content);
                 break;
-            case 2:
-                statsTab(content);
-                break;
             default:
-                infoTab(content);
+                statsTab(content);
         }
         body.addView(content);
         Ui.enterAll(content, 25);
