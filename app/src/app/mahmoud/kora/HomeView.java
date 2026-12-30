@@ -848,7 +848,9 @@ public class HomeView {
         int shown = 0;
         for (final Api.News n : ordered) {
             if (shown >= 14) break;
-            list.addView(newsRow(c, n));
+            // the spec's feed leads with a big 16:9 card, then the rest as rows
+            if (shown < 2) list.addView(newsBigCard(c, n));
+            else list.addView(newsRow(c, n));
             list.addView(Ui.space(c, 10));
             shown++;
         }
@@ -1002,6 +1004,30 @@ public class HomeView {
         h.addView(strip);
         teamsHolder.addView(h);
         Ui.enterAll(strip, 25);
+    }
+
+    /** The lead card of the news feed: picture first, then the headline, the source and the time. */
+    private View newsBigCard(Context c, final Api.News n) {
+        LinearLayout card = Ui.col(c);
+        card.setBackground(T.pressable(T.round(T.CARD, T.R_MD, c), 0x1A000000));
+        card.setElevation(T.dpf(c, 1.4f));
+        card.setClipToOutline(true);
+        FrameLayout photo = Ui.photo(c, 190);
+        card.addView(photo, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, T.dp(c, 190)));
+        Ui.fillPhoto(photo, n.image);
+        TextView t = Ui.text(c, n.title, 14.5f, T.INK, T.W_BOLD);
+        t.setMaxLines(3);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        t.setPadding(T.dp(c, 12), T.dp(c, 10), T.dp(c, 12), T.dp(c, 4));
+        card.addView(t);
+        String ago = Ui2.ago(n.time);
+        TextView meta = Ui.text(c, (n.source == null || n.source.length() == 0 ? "أخبار" : n.source)
+                + (n.local ? " · مصري" : "") + ("الآن".equals(ago) ? "" : " · " + ago), 10.5f, T.INK_MUTE, T.W_REG);
+        meta.setPadding(T.dp(c, 12), 0, T.dp(c, 12), T.dp(c, 12));
+        card.addView(meta);
+        card.setOnClickListener(v -> openArticle(n));
+        Ui.press(card);
+        return card;
     }
 
     private View newsRow(Context c, final Api.News n) {
